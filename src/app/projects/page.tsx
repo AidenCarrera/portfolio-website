@@ -1,25 +1,23 @@
-import { ArrowUpRight } from "lucide-react";
-import { SiGithub } from "react-icons/si";
-import PageHeader from "@/components/common/PageHeader";
-import { getGitHubProfileUrl } from "@/lib/github";
-import { getRoutableProjects } from "@/lib/projects";
-import { BUTTON_SECONDARY, CONTAINER } from "@/lib/styles";
-import ProjectsClient from "./ProjectsClient";
 import type { Metadata } from "next";
+import { SiGithub } from "react-icons/si";
+import HoverArrow from "@/components/common/HoverArrow";
+import PageHeader from "@/components/common/PageHeader";
+import ProjectBrowser from "@/components/projects/ProjectBrowser";
+import { getProjects } from "@/lib/projects";
+import { githubLink } from "@/lib/socialLinks";
+import { BUTTON_SECONDARY, CONTAINER } from "@/lib/styles";
 
 export const metadata: Metadata = {
   title: "Projects",
   description:
     "Browse my GitHub repositories for software engineering, audio programming, and web development projects.",
-  alternates: {
-    canonical: "/projects",
-  },
+  alternates: { canonical: "/projects" },
 };
 
 export default async function ProjectsPage() {
-  const projects = await getRoutableProjects();
-  const githubProfileUrl = getGitHubProfileUrl();
-  const defaultSort = projects.some((project) => project.content)
+  const projects = await getProjects();
+  // Without featured projects, display order is only alphabetical.
+  const defaultSort = projects.some((project) => project.featured)
     ? "featured"
     : "newest";
 
@@ -32,23 +30,19 @@ export default async function ProjectsPage() {
       </PageHeader>
 
       <div className={CONTAINER}>
-        <ProjectsClient projects={projects} defaultSort={defaultSort} />
+        <ProjectBrowser projects={projects} defaultSort={defaultSort} />
 
-        {githubProfileUrl && (
+        {githubLink && (
           <div className="mt-20 flex justify-center">
             <a
-              href={githubProfileUrl}
+              href={githubLink.url}
               target="_blank"
               rel="noopener noreferrer"
               className={BUTTON_SECONDARY}
             >
               <SiGithub size={18} aria-hidden="true" />
               View more on GitHub
-              <ArrowUpRight
-                size={16}
-                aria-hidden="true"
-                className="transition-transform duration-300 ease-out-expo group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              />
+              <HoverArrow direction="out" />
             </a>
           </div>
         )}

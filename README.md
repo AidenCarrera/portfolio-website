@@ -37,16 +37,17 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-Then open [localhost:3000](http://localhost:3000). It runs fine with an empty `.env.local`, just with the default text and no projects or music. Fill in the keys for whichever services you want to use.
+Then open [localhost:3000](http://localhost:3000). To see it on your phone, set `DEV_ORIGIN` to your computer's local IP and open the Network address that `pnpm dev` prints, like `http://192.168.0.10:3000`. Both devices need to be on the same network.
 
-None of my accounts or IDs are in the repo, so a fork won't connect to my stuff. The default name and text in `src/lib/profile.ts` are mine though, so change those.
+It runs fine with an empty `.env.local`, just with the default text and no projects or music. Fill in the keys for whichever services you want to use.
+
+None of my accounts or IDs are in the repo, so a fork won't connect to my stuff. The default name and text in `src/lib` (`profile.ts`, `about.ts`, and `resume.ts`) are mine though, so change those.
 
 ## Scripts
 
 | Command                | What it does                                                    |
 | ---------------------- | --------------------------------------------------------------- |
 | `pnpm dev`             | Starts the dev server                                           |
-| `pnpm dev:mobile`      | Same, but reachable from your phone (set `DEV_ORIGIN` first)    |
 | `pnpm build`           | Builds the site for production                                  |
 | `pnpm start`           | Runs the production build                                       |
 | `pnpm check`           | Runs the formatting, lint, type, and unit test checks in one go |
@@ -59,12 +60,13 @@ None of my accounts or IDs are in the repo, so a fork won't connect to my stuff.
 | `pnpm sanity:build`    | Builds the Studio                                               |
 | `pnpm sanity:deploy`   | Deploys the Studio to `*.sanity.studio`                         |
 | `pnpm sanity:validate` | Checks the Sanity schema for mistakes                           |
+| `pnpm sanity:typegen`  | Updates the TypeScript types for the Sanity queries             |
 
 ## Tests
 
-The unit tests sit next to the code they cover in `src`. They check the contact API, project filtering and sorting, and the GitHub, Spotify, and Sanity code, including what happens when Spotify or Sanity fails.
+The unit tests sit next to the code they cover in `src`. They check the contact API, project filtering and sorting, and the GitHub, Spotify, and Sanity code, including what happens when one of those is down.
 
-The Playwright tests in `e2e` open the main pages of the production build and look for console errors. They also try the mobile menu and the contact form, without sending any real emails.
+The Playwright tests in `e2e` open the main pages of the production build and look for console errors. They also try the mobile menu and the contact form (including a failed send), without sending any real emails.
 
 ```bash
 pnpm test
@@ -78,7 +80,7 @@ pnpm exec playwright test
 
 ## CI
 
-GitHub Actions runs on every pull request and every push to `main`. It runs `pnpm check`, validates the Sanity schema, builds the site, and runs the Playwright tests on that build. It doesn't need any secrets because the site can build with its default content.
+GitHub Actions runs on every pull request and every push to `main`. It runs `pnpm check`, validates the Sanity schema, makes sure its generated types are up to date, builds the site, and runs the Playwright tests on that build. It doesn't need any secrets because the site can build with its default content.
 
 Dependabot opens dependency update PRs once a week.
 
@@ -89,7 +91,7 @@ These go in `.env.local`, which should never be committed. They're only read on 
 | Variable                   | What it's for                                       |
 | -------------------------- | --------------------------------------------------- |
 | `SITE_URL`                 | The site's real URL, used for links and metadata    |
-| `DEV_ORIGIN`               | Your computer's local IP, for `pnpm dev:mobile`     |
+| `DEV_ORIGIN`               | Your computer's local IP, to open dev on your phone |
 | `SANITY_STUDIO_PROJECT_ID` | Sanity project ID                                   |
 | `SANITY_STUDIO_DATASET`    | Sanity dataset name                                 |
 | `SANITY_STUDIO_APP_ID`     | Studio app ID, only for `pnpm sanity:deploy`        |
@@ -125,7 +127,7 @@ In the Studio there's:
 
 The Studio runs separately from the site and needs a Sanity project ID and dataset. The first `pnpm sanity:deploy` gives you an app ID to save as `SANITY_STUDIO_APP_ID` for next time. If you open the Studio from a new domain, add it to the CORS settings in Sanity.
 
-The schemas and queries are all in `src/sanity`.
+The schemas and queries are all in `src/sanity`. After changing one, run `pnpm sanity:typegen` to update the types.
 
 ## Caching
 
@@ -137,9 +139,9 @@ The site uses Next.js Cache Components, so pages don't call GitHub, Spotify, or 
 | Sanity  | 1 hour          |
 | Spotify | 1 hour          |
 
-After that, the next visit still gets the saved version while a new one loads in the background. So if you publish something in Sanity and don't see it right away, that's why. In dev, GitHub and Sanity refresh after a second.
+After that, the next visit still gets the saved version while a new one loads in the background. So if you publish something in Sanity and don't see it right away, that's why. In dev, a hard refresh (Ctrl+Shift+R) skips the cache.
 
-If Sanity is down, the site uses its default text and tries again after 5 minutes.
+If one of them is down, visitors keep getting the last version that worked, and the site keeps retrying until it's back. A build fails instead, so a deploy can't replace the site with an empty one. Leaving a service's variables blank is fine though: the site uses its default text or skips that section.
 
 ## Deploying
 

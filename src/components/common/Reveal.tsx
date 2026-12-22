@@ -1,7 +1,8 @@
 "use client";
 
-import { motion } from "motion/react";
 import type { ReactNode } from "react";
+import { motion } from "motion/react";
+import { EASE_OUT_EXPO } from "@/lib/styles";
 
 interface RevealProps {
   children: ReactNode;
@@ -10,13 +11,7 @@ interface RevealProps {
   className?: string;
 }
 
-const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
-
-/**
- * Scroll-in entrance shared by every section below the hero. Reduced motion is
- * handled site-wide by `MotionProvider`, which drops the `y` travel and leaves
- * the opacity fade in place.
- */
+/** Fades and lifts its children in the first time they scroll into view. */
 export default function Reveal({
   children,
   delay = 0,

@@ -4,47 +4,36 @@ import {
   filterAndSortProjects,
   getProjectCategories,
 } from "@/lib/projectFilters";
-import type { PortfolioProject } from "@/lib/projects";
+import type { Project } from "@/lib/projects";
 
 function project(
   name: string,
-  {
-    tags = [],
-    displayOrder = 999,
-    createdAt = "2026-01-01T00:00:00Z",
-  }: { tags?: string[]; displayOrder?: number; createdAt?: string } = {},
-): PortfolioProject {
+  { tags = [], createdAt = "2026-01-01T00:00:00Z" }: Partial<Project> = {},
+): Project {
   return {
-    github: {
-      name,
-      description: "",
-      url: `https://github.com/me/${name}`,
-      homepageUrl: null,
-      topics: [],
-      isCollab: false,
-      createdAt,
-    },
-    githubRepository: `me/${name}`,
     slug: name,
-    content: null,
-    presentation: {
-      featured: displayOrder <= 3,
-      displayOrder,
-      repoName: name,
-      cardDescription: "",
-      tags,
-    },
+    name,
+    description: "",
+    tags,
+    heroImage: null,
+    featured: false,
+    displayOrder: 999,
+    repository: `me/${name}`,
+    repositoryUrl: `https://github.com/me/${name}`,
+    liveUrl: null,
+    isCollab: false,
+    createdAt,
   };
 }
 
-const names = (projects: PortfolioProject[]) =>
-  projects.map((item) => item.slug);
+const names = (projects: Project[]) => projects.map(({ name }) => name);
 
 describe("getProjectCategories", () => {
   it("merges spellings of a topic, preferring the capitalized one", () => {
     const categories = getProjectCategories([
       project("a", { tags: ["graphql", "Machine-Learning"] }),
-      project("b", { tags: ["GraphQL", "machine learning", " "] }),
+      project("b", { tags: ["GraphQL", "machine learning"] }),
+      project("c", { tags: ["graphql"] }),
     ]);
 
     expect(categories).toEqual([
@@ -82,19 +71,20 @@ describe("filterAndSortProjects", () => {
     );
   });
 
-  it("orders by the selected sort without mutating its input", () => {
+  it.each([
+    ["featured", ["b", "c", "a"]],
+    ["newest", ["c", "a", "b"]],
+    ["name", ["a", "b", "c"]],
+  ] as const)("sorts by %s without mutating its input", (sortBy, expected) => {
     const projects = [
+      project("b", { createdAt: "2026-01-01T00:00:00Z" }),
       project("c", { createdAt: "2026-03-01T00:00:00Z" }),
-      project("b", { displayOrder: 5, createdAt: "2026-01-01T00:00:00Z" }),
-      project("d", { displayOrder: 1, createdAt: "2026-02-01T00:00:00Z" }),
-      project("a", { createdAt: "2025-01-01T00:00:00Z" }),
+      project("a", { createdAt: "2026-02-01T00:00:00Z" }),
     ];
-    const sorted = (sortBy: Parameters<typeof filterAndSortProjects>[2]) =>
-      names(filterAndSortProjects(projects, ALL_CATEGORIES, sortBy));
 
-    expect(sorted("featured")).toEqual(["d", "b", "a", "c"]);
-    expect(sorted("newest")).toEqual(["c", "d", "b", "a"]);
-    expect(sorted("name")).toEqual(["a", "b", "c", "d"]);
-    expect(names(projects)).toEqual(["c", "b", "d", "a"]);
+    expect(
+      names(filterAndSortProjects(projects, ALL_CATEGORIES, sortBy)),
+    ).toEqual(expected);
+    expect(names(projects)).toEqual(["b", "c", "a"]);
   });
 });

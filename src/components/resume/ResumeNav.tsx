@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 
 interface ResumeNavProps {
-  sections: { id: string; label: string }[];
+  sections: { id: string; title: string }[];
 }
 
 // How far down the viewport a section's top has to pass to become current.
@@ -81,7 +81,7 @@ export default function ResumeNav({ sections }: ResumeNavProps) {
                   active ? "text-white" : "text-muted hover:text-slate-300"
                 }`}
               >
-                {section.label}
+                {section.title}
               </a>
             </li>
           );

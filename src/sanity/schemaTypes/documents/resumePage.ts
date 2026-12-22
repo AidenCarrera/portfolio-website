@@ -21,13 +21,6 @@ export const resumePage = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
-      name: "eyebrow",
-      title: "Header Tagline",
-      type: "string",
-      group: "header",
-      validation: (rule) => rule.required(),
-    }),
-    defineField({
       name: "summary",
       title: "Professional Summary",
       type: "text",

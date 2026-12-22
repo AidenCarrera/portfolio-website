@@ -1,7 +1,7 @@
 import { ArrowUpRight } from "lucide-react";
 import { socialLinks } from "@/lib/socialLinks";
 
-export default function ConnectCard() {
+export default function SocialLinkList() {
   if (socialLinks.length === 0) {
     return null;
   }
@@ -18,7 +18,7 @@ export default function ConnectCard() {
               href={link.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-center gap-4 rounded-sm py-4 transition-colors"
+              className="group flex items-center gap-4 rounded-sm py-4"
             >
               <span
                 className={`flex size-10 shrink-0 items-center justify-center rounded-full border border-line text-slate-400 transition-colors group-hover:border-line-strong ${link.groupColor}`}

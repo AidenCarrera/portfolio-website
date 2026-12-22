@@ -1,5 +1,5 @@
 import { defineField, defineType } from "sanity";
-import { imageWithAlt } from "@/sanity/schemaTypes/fields";
+import { altField, captionField } from "@/sanity/schemaTypes/fields";
 
 const gearTypes = [
   { title: "Instrument", value: "instrument" },
@@ -41,11 +41,14 @@ export const gearItem = defineType({
       title: "Manufacturer",
       type: "string",
     }),
-    imageWithAlt({
+    defineField({
       name: "image",
       title: "Image",
+      type: "image",
       description:
         "Optional photo of the gear shown on its card. Alternative text is required when an image is added.",
+      options: { hotspot: true },
+      fields: [altField, captionField],
     }),
     defineField({
       name: "featured",

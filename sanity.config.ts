@@ -3,23 +3,17 @@ import { defineConfig } from "sanity";
 import { structureTool } from "sanity/structure";
 import { requireSanityProject } from "@/sanity/env";
 import { schemaTypes } from "@/sanity/schemaTypes";
-import { structure } from "@/sanity/structure";
-
-const { projectId, dataset } = requireSanityProject();
+import { isSingleton, structure } from "@/sanity/structure";
 
 export default defineConfig({
   name: "default",
   title: "Portfolio Studio",
-  projectId,
-  dataset,
+  ...requireSanityProject(),
   plugins: [structureTool({ structure }), visionTool()],
   schema: {
     types: schemaTypes,
+    // Keeps singletons out of the "new document" menu.
     templates: (templates) =>
-      templates.filter(
-        (template) =>
-          template.schemaType !== "profile" &&
-          template.schemaType !== "resumePage",
-      ),
+      templates.filter(({ schemaType }) => !isSingleton(schemaType)),
   },
 });

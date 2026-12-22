@@ -3,22 +3,20 @@ import Link from "next/link";
 import PageHeader from "@/components/common/PageHeader";
 import Reveal from "@/components/common/Reveal";
 import { getWebsiteProfile } from "@/lib/profile";
-import { CONTAINER, INLINE_LINK, PROSE } from "@/lib/styles";
+import { CONTAINER } from "@/lib/styles";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const profile = await getWebsiteProfile();
+  const { name } = await getWebsiteProfile();
 
   return {
     title: "Privacy Policy",
-    description: `Privacy policy for the ${profile.name} portfolio website.`,
-    alternates: {
-      canonical: "/privacy",
-    },
+    description: `Privacy policy for the ${name} portfolio website.`,
+    alternates: { canonical: "/privacy" },
   };
 }
 
 export default async function PrivacyPolicy() {
-  const profile = await getWebsiteProfile();
+  const { email } = await getWebsiteProfile();
 
   return (
     <div className="pb-24 sm:pb-32">
@@ -28,7 +26,7 @@ export default async function PrivacyPolicy() {
       </PageHeader>
 
       <Reveal className={CONTAINER}>
-        <article className={`max-w-3xl border-t border-line pt-4 ${PROSE}`}>
+        <article className="max-w-3xl border-t border-line pt-4 prose">
           <h2>Information collected</h2>
           <p>
             If you use the contact form, I receive your name, email address, and
@@ -53,19 +51,13 @@ export default async function PrivacyPolicy() {
           <h2>Contact</h2>
           <p>
             For privacy questions or requests,{" "}
-            {profile.email ? (
+            {email ? (
               <>
-                email{" "}
-                <a href={`mailto:${profile.email}`} className={INLINE_LINK}>
-                  {profile.email}
-                </a>
+                email <a href={`mailto:${email}`}>{email}</a>
               </>
             ) : (
               <>
-                use the{" "}
-                <Link href="/contact" className={INLINE_LINK}>
-                  contact page
-                </Link>
+                use the <Link href="/contact">contact page</Link>
               </>
             )}
             .

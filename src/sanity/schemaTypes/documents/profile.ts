@@ -1,5 +1,5 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
-import { imageWithAlt } from "@/sanity/schemaTypes/fields";
+import { altField } from "@/sanity/schemaTypes/fields";
 
 export const profile = defineType({
   name: "profile",
@@ -48,7 +48,6 @@ export const profile = defineType({
       description:
         "The location and work availability shown in the badge on the homepage. Keep it under ~55 characters — the badge holds this on a single line, so a longer value will run off the edge on a phone.",
       initialValue: "Based in OK · Open to Relocation & Remote Roles",
-      // 160 let through strings that overflow the badge on a narrow screen.
       validation: (rule) => rule.required().max(55),
     }),
     defineField({
@@ -60,13 +59,15 @@ export const profile = defineType({
       description: "Separate paragraphs with a blank line.",
       validation: (rule) => rule.required(),
     }),
-    imageWithAlt({
+    defineField({
       name: "portrait",
       title: "Portrait",
+      type: "image",
       group: "about",
       description:
         "Shown beside the about summary. A monogram stands in until one is uploaded.",
-      caption: false,
+      options: { hotspot: true },
+      fields: [altField],
     }),
     defineField({
       name: "skillsIntro",

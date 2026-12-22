@@ -6,13 +6,11 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { usePathname } from "next/navigation";
-import Link from "next/link";
 import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-
-// Far enough down that a stray pixel of scroll does not flicker the bar.
-const SCROLL_THRESHOLD = 16;
+import MobileMenu from "@/components/common/MobileMenu";
 
 const NAV_ITEMS = [
   { label: "About", path: "/about" },
@@ -20,43 +18,40 @@ const NAV_ITEMS = [
   { label: "Resume", path: "/resume" },
   { label: "Music", path: "/music" },
   { label: "Contact", path: "/contact" },
-] as const;
-
-const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
+];
+const MENU_ID = "mobile-menu";
 
 function subscribeToScroll(onStoreChange: () => void) {
   window.addEventListener("scroll", onStoreChange, { passive: true });
   return () => window.removeEventListener("scroll", onStoreChange);
 }
 
-function getScrolled() {
-  return window.scrollY > SCROLL_THRESHOLD;
-}
-
-/** The server has no scroll position, so the bar starts out transparent. */
-function getServerScrolled() {
-  return false;
-}
+// Far enough down that a stray pixel of scroll does not flicker the bar.
+const isScrolled = () => window.scrollY > 16;
 
 interface NavigationProps {
   name: string;
-  /** Server-rendered social links for the mobile menu's footer. */
-  socials?: ReactNode;
+  /** Server-rendered social links for the foot of the mobile menu. */
+  socials: ReactNode;
 }
 
 export default function Navigation({ name, socials }: NavigationProps) {
   const pathname = usePathname();
+  const scrolled = useSyncExternalStore(
+    subscribeToScroll,
+    isScrolled,
+    () => false,
+  );
   // The menu remembers the page it was opened on, so any navigation, including
   // back and forward, closes it without an effect to watch the route.
   const [menuPath, setMenuPath] = useState<string | null>(null);
   const menuOpen = menuPath === pathname;
-  const scrolled = useSyncExternalStore(
-    subscribeToScroll,
-    getScrolled,
-    getServerScrolled,
-  );
+  const closeMenu = () => setMenuPath(null);
 
-  const isActive = (path: string) => pathname.startsWith(path);
+  const items = NAV_ITEMS.map((item) => ({
+    ...item,
+    isActive: pathname.startsWith(item.path),
+  }));
 
   // While the menu covers the page, the page behind it should neither scroll
   // nor take focus or clicks.
@@ -65,22 +60,21 @@ export default function Navigation({ name, socials }: NavigationProps) {
       return;
     }
 
-    const background = document.querySelectorAll("main, footer");
     const root = document.documentElement;
-    root.style.overflow = "hidden";
-    background.forEach((element) => element.setAttribute("inert", ""));
-
-    const handleKeyDown = (event: KeyboardEvent) => {
+    const background = document.querySelectorAll("main, footer");
+    const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setMenuPath(null);
       }
     };
-    window.addEventListener("keydown", handleKeyDown);
+    root.style.overflow = "hidden";
+    background.forEach((element) => element.toggleAttribute("inert", true));
+    window.addEventListener("keydown", closeOnEscape);
 
     return () => {
       root.style.overflow = "";
-      background.forEach((element) => element.removeAttribute("inert"));
-      window.removeEventListener("keydown", handleKeyDown);
+      background.forEach((element) => element.toggleAttribute("inert", false));
+      window.removeEventListener("keydown", closeOnEscape);
     };
   }, [menuOpen]);
 
@@ -92,15 +86,13 @@ export default function Navigation({ name, socials }: NavigationProps) {
     <header className="fixed inset-x-0 top-0 z-50 px-3 pt-2 sm:px-4">
       <nav
         aria-label="Primary"
-        className={`relative mx-auto flex h-14 items-center justify-between rounded-full border transition-[max-width,background-color,border-color,box-shadow,padding] duration-500 ease-out-expo ${
+        className={`mx-auto flex h-14 items-center justify-between rounded-full border transition-[max-width,background-color,border-color,box-shadow,padding] duration-500 ease-out-expo ${
           condensed
-            ? "max-w-4xl border-line bg-ink-900/75 pr-2 pl-2 shadow-[0_20px_50px_-20px_rgb(0_0_0/0.8)] backdrop-blur-xl"
-            : "max-w-7xl border-transparent pr-1 pl-1 sm:pr-3 sm:pl-3"
+            ? "max-w-4xl border-line bg-ink-900/75 px-2 shadow-[0_20px_50px_-20px_rgb(0_0_0/0.8)] backdrop-blur-xl"
+            : "max-w-7xl border-transparent px-1 sm:px-3"
         }`}
       >
-        {/* The wordmark is the only route back to the landing page now that
-            Home has left the nav, so it names that destination outright
-            rather than leaving assistive tech with a bare name. */}
+        {/* The nav's only link home, so its label says so. */}
         <Link
           href="/"
           aria-label={`${name} — home`}
@@ -113,53 +105,46 @@ export default function Navigation({ name, socials }: NavigationProps) {
             width={32}
             height={32}
             className="size-8 rounded-full shadow-[0_0_20px_-4px_rgb(0_255_204/0.6)] transition-transform duration-500 ease-out-expo group-hover:rotate-[-8deg]"
-            priority
+            preload
           />
           <span className="text-[0.9375rem]">{name}</span>
         </Link>
 
         <ul className="hidden items-center gap-1 md:flex">
-          {NAV_ITEMS.map((item) => {
-            const active = isActive(item.path);
-
-            return (
-              <li key={item.path}>
-                <Link
-                  href={item.path}
-                  aria-current={active ? "page" : undefined}
-                  className={`relative isolate block rounded-full px-4 py-2 text-sm font-medium transition-colors duration-200 ${
-                    active ? "text-white" : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="nav-active"
-                      aria-hidden="true"
-                      className="absolute inset-0 -z-10 rounded-full border border-line-strong bg-white/[0.06]"
-                      transition={{
-                        type: "spring",
-                        stiffness: 380,
-                        damping: 32,
-                      }}
-                    />
-                  )}
-                  {item.label}
-                </Link>
-              </li>
-            );
-          })}
+          {items.map(({ label, path, isActive }) => (
+            <li key={path}>
+              <Link
+                href={path}
+                aria-current={isActive ? "page" : undefined}
+                className={`relative isolate block rounded-full px-4 py-2 text-sm font-medium transition-colors duration-200 ${
+                  isActive ? "text-white" : "text-slate-400 hover:text-white"
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="nav-active"
+                    aria-hidden="true"
+                    className="absolute inset-0 -z-10 rounded-full border border-line-strong bg-white/6"
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                  />
+                )}
+                {label}
+              </Link>
+            </li>
+          ))}
         </ul>
 
         <button
           type="button"
           onClick={() => setMenuPath(menuOpen ? null : pathname)}
-          className="relative flex size-11 items-center justify-center rounded-full text-white md:hidden"
+          className="flex size-11 items-center justify-center rounded-full text-white md:hidden"
           aria-label={
             menuOpen ? "Close navigation menu" : "Open navigation menu"
           }
           aria-expanded={menuOpen}
-          aria-controls="mobile-menu"
+          aria-controls={MENU_ID}
         >
+          {/* Two bars that cross into an X. */}
           <span aria-hidden="true" className="relative block h-3 w-5">
             <span
               className={`absolute left-0 h-0.5 w-5 rounded-full bg-current transition-transform duration-300 ease-out-expo ${
@@ -177,59 +162,12 @@ export default function Navigation({ name, socials }: NavigationProps) {
 
       <AnimatePresence>
         {menuOpen && (
-          <motion.div
-            id="mobile-menu"
-            className="fixed inset-0 -z-10 flex flex-col overflow-y-auto bg-ink-950/95 px-6 pt-28 pb-10 backdrop-blur-xl md:hidden"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3, ease: EASE_OUT_EXPO }}
-          >
-            <ul className="relative space-y-1">
-              {NAV_ITEMS.map((item, index) => {
-                const active = isActive(item.path);
-
-                return (
-                  <motion.li
-                    key={item.path}
-                    initial={{ opacity: 0, y: 18 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      duration: 0.6,
-                      ease: EASE_OUT_EXPO,
-                      delay: 0.05 + index * 0.05,
-                    }}
-                  >
-                    <Link
-                      href={item.path}
-                      onClick={() => setMenuPath(null)}
-                      aria-current={active ? "page" : undefined}
-                      className={`flex items-baseline gap-4 rounded-lg py-2.5 text-[2.5rem] leading-none font-semibold tracking-[-0.04em] transition-colors ${
-                        active ? "text-brand" : "text-white hover:text-brand"
-                      }`}
-                    >
-                      <span className="eyebrow w-6 text-muted">
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
-                      {item.label}
-                    </Link>
-                  </motion.li>
-                );
-              })}
-            </ul>
-
-            {socials && (
-              <motion.div
-                className="relative mt-auto border-t border-line pt-6"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.6, delay: 0.35 }}
-              >
-                <p className="eyebrow mb-4 text-muted">Elsewhere</p>
-                {socials}
-              </motion.div>
-            )}
-          </motion.div>
+          <MobileMenu
+            id={MENU_ID}
+            items={items}
+            socials={socials}
+            onClose={closeMenu}
+          />
         )}
       </AnimatePresence>
     </header>

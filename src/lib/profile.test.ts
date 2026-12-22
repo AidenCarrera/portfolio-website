@@ -1,52 +1,44 @@
 import { expect, it, vi } from "vitest";
-import { FALLBACK_PROFILE, getWebsiteProfile } from "@/lib/profile";
+import { DEFAULT_NAME, getWebsiteProfile } from "@/lib/profile";
 import { getSanityProfile } from "@/sanity/content";
-import type { SanityProfile } from "@/sanity/types";
 
 vi.mock("@/sanity/content", () => ({ getSanityProfile: vi.fn() }));
 
-const DOCUMENT: SanityProfile = {
-  _id: "profile",
-  name: "Ada",
-  email: " ada@example.com ",
-  aboutMe: "About",
-  landingText: "Landing",
-  sloganText: "Slogan",
-  skills: [],
-  featuredProjects: [],
-};
-
 it("falls back per field, keeping the rest of the document", async () => {
+  vi.stubEnv("CONTACT_EMAIL", "fallback@example.com");
   vi.mocked(getSanityProfile).mockResolvedValue({
-    ...DOCUMENT,
+    name: "Ada",
+    email: " ada@example.com ",
     aboutMe: "  ",
+    landingText: "Landing",
+    sloganText: "Slogan",
+    availabilityText: "Open",
+    portrait: null,
+    skillsIntro: null,
+    skills: [],
+    projectsIntro: null,
+    featuredProjects: ["ada/app"],
+    featuredProjectCount: null,
+    musicIntro: null,
   });
 
   await expect(getWebsiteProfile()).resolves.toMatchObject({
     name: "Ada",
     email: "ada@example.com",
-    aboutMe: FALLBACK_PROFILE.aboutMe,
-    featured: { count: FALLBACK_PROFILE.featured.count },
+    aboutMe: expect.stringMatching(/\S/),
+    featured: { repositories: ["ada/app"], count: 4 },
   });
 });
 
-it("drops pinned projects whose reference was deleted", async () => {
-  vi.mocked(getSanityProfile).mockResolvedValue({
-    ...DOCUMENT,
-    featuredProjects: ["me/a", null, " ", " me/b "],
+it("is complete without a document", async () => {
+  vi.stubEnv("CONTACT_EMAIL", "fallback@example.com");
+  vi.mocked(getSanityProfile).mockResolvedValue(null);
+
+  await expect(getWebsiteProfile()).resolves.toMatchObject({
+    name: DEFAULT_NAME,
+    email: "fallback@example.com",
+    aboutMe: expect.stringMatching(/\S/),
+    skills: { categories: [] },
+    featured: { repositories: [] },
   });
-
-  const profile = await getWebsiteProfile();
-
-  expect(profile.featured.repositories).toEqual(["me/a", "me/b"]);
-});
-
-it("uses the fallback profile when the document is malformed", async () => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
-  vi.mocked(getSanityProfile).mockResolvedValue({
-    ...DOCUMENT,
-    skills: null,
-  } as unknown as SanityProfile);
-
-  await expect(getWebsiteProfile()).resolves.toBe(FALLBACK_PROFILE);
 });

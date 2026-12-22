@@ -1,58 +1,26 @@
 import type { StructureResolver } from "sanity/structure";
 
-// Each of these is both the schema type and the id of its one singleton
-// document, so the Studio always edits the same document for that type.
-const PROFILE = "profile";
-const ABOUT_PAGE = "aboutPage";
-const RESUME_PAGE = "resumePage";
+// Types with a single document, which has the type's name as its id. The Studio
+// opens these straight into the editor instead of listing them.
+const SINGLETONS = [
+  { type: "profile", title: "Landing" },
+  { type: "aboutPage", title: "About" },
+  { type: "resumePage", title: "Resume" },
+];
 
-export const structure: StructureResolver = (structureBuilder) =>
-  structureBuilder
-    .list()
+export const isSingleton = (schemaType: string | undefined) =>
+  SINGLETONS.some(({ type }) => type === schemaType);
+
+export const structure: StructureResolver = (S) =>
+  S.list()
     .title("Portfolio Content")
     .items([
-      structureBuilder
-        .listItem()
-        .id(PROFILE)
-        .title("Landing")
-        .schemaType(PROFILE)
-        .child(
-          structureBuilder
-            .document()
-            .schemaType(PROFILE)
-            .documentId(PROFILE)
-            .title("Landing"),
-        ),
-      structureBuilder
-        .listItem()
-        .id(ABOUT_PAGE)
-        .title("About")
-        .schemaType(ABOUT_PAGE)
-        .child(
-          structureBuilder
-            .document()
-            .schemaType(ABOUT_PAGE)
-            .documentId(ABOUT_PAGE)
-            .title("About"),
-        ),
-      structureBuilder
-        .listItem()
-        .id(RESUME_PAGE)
-        .title("Resume")
-        .schemaType(RESUME_PAGE)
-        .child(
-          structureBuilder
-            .document()
-            .schemaType(RESUME_PAGE)
-            .documentId(RESUME_PAGE)
-            .title("Resume"),
-        ),
-      ...structureBuilder
-        .documentTypeListItems()
-        .filter(
-          (item) =>
-            item.getId() !== PROFILE &&
-            item.getId() !== ABOUT_PAGE &&
-            item.getId() !== RESUME_PAGE,
-        ),
+      ...SINGLETONS.map(({ type, title }) =>
+        S.listItem()
+          .id(type)
+          .title(title)
+          .schemaType(type)
+          .child(S.document().schemaType(type).documentId(type).title(title)),
+      ),
+      ...S.documentTypeListItems().filter((item) => !isSingleton(item.getId())),
     ]);

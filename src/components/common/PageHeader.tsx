@@ -5,30 +5,19 @@ import { CONTAINER } from "@/lib/styles";
 interface PageHeaderProps {
   title: string;
   /** Lead copy under the title. */
-  children?: ReactNode;
-  /** Anything that belongs to the header but not the lead, e.g. actions. */
-  footer?: ReactNode;
+  children: ReactNode;
 }
 
 /** Opening block for the inner pages. */
-export default function PageHeader({
-  title,
-  children,
-  footer,
-}: PageHeaderProps) {
+export default function PageHeader({ title, children }: PageHeaderProps) {
   return (
-    <header>
-      <div className={`${CONTAINER} pt-14 pb-14 sm:pt-20 sm:pb-20`}>
-        <Reveal>
-          <h1 className="text-title max-w-4xl text-white">{title}</h1>
-          {children && (
-            <div className="mt-6 max-w-2xl text-lg leading-relaxed text-slate-400 sm:text-xl">
-              {children}
-            </div>
-          )}
-          {footer && <div className="mt-8">{footer}</div>}
-        </Reveal>
-      </div>
+    <header className={`${CONTAINER} pt-14 pb-14 sm:pt-20 sm:pb-20`}>
+      <Reveal>
+        <h1 className="text-title max-w-4xl text-white">{title}</h1>
+        <div className="mt-6 max-w-2xl text-lg leading-relaxed text-slate-400 sm:text-xl">
+          {children}
+        </div>
+      </Reveal>
     </header>
   );
 }

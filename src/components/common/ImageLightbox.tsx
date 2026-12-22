@@ -7,24 +7,22 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import Image from "next/image";
 import { X } from "lucide-react";
-import { isAnimatedImage } from "@/lib/utils";
+import CmsImage from "@/components/common/CmsImage";
 import type { SanityImage } from "@/sanity/types";
 
 interface ImageLightboxProps {
   image: SanityImage;
-  /** Accessible trigger label describing image content (replaces thumbnail alt text). */
+  /** Names the thumbnail button, in place of the thumbnail's own alt text. */
   label: string;
-  /** Bolded lead-in for the viewer's caption, above any authored caption. */
+  /** Leads the viewer's caption, ahead of any caption from Sanity. */
   title?: string;
-  /** Classes for the trigger, which is otherwise an unstyled button. */
   className?: string;
-  /** The thumbnail to wrap. */
+  /** The thumbnail. */
   children: ReactNode;
 }
 
-/** Thumbnail trigger opening full-size image in a native modal dialog. */
+/** A thumbnail that opens its image full size in a modal dialog. */
 export default function ImageLightbox({
   image,
   label,
@@ -35,13 +33,11 @@ export default function ImageLightbox({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [isOpen, setIsOpen] = useState(false);
 
+  // In an effect rather than the click handler, so the viewer has rendered and
+  // the dialog can move focus to its close button.
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (isOpen && !dialog.open) {
-      dialog.showModal();
-    } else if (!isOpen && dialog.open) {
-      dialog.close();
+    if (isOpen) {
+      dialogRef.current?.showModal();
     }
   }, [isOpen]);
 
@@ -52,19 +48,7 @@ export default function ImageLightbox({
     return () => dialog?.close();
   }, []);
 
-  // Deleted or unresolved asset references come back as null from the deref;
-  // the thumbnail still renders, it just is not clickable.
-  const imageUrl = image.asset?.url;
-  if (!imageUrl) return <>{children}</>;
-
-  const dimensions = image.asset.metadata?.dimensions;
-  const lqip = image.asset.metadata?.lqip;
-  const viewerName = title ?? (image.alt?.trim() || "Image");
-
-  const intrinsicWidth = dimensions?.width ?? 1200;
-  const intrinsicHeight = dimensions?.height ?? 1200;
-  // Vertical space the frame needs on top of the image itself.
-  const captionReserve = title || image.caption ? "3rem" : "0rem";
+  const hasCaption = Boolean(title || image.caption);
 
   return (
     <>
@@ -79,59 +63,40 @@ export default function ImageLightbox({
 
       <dialog
         ref={dialogRef}
-        // Fires for Escape and for close() alike, so the dialog can never end
-        // up shut while this component still thinks it is open.
+        // Escape closes the dialog by itself, so state follows this event.
         onClose={() => setIsOpen(false)}
         onClick={(event) => {
-          // Clicks on the backdrop and on the dialog's own padding both report
-          // the dialog as their target; clicks on the figure do not.
-          if (event.target === event.currentTarget) setIsOpen(false);
+          // A click on the backdrop has the dialog itself as its target.
+          if (event.target === event.currentTarget) {
+            event.currentTarget.close();
+          }
         }}
-        aria-label={`${viewerName}, full size image`}
-        // Sets viewport dimensions and restores native dialog centering with `m-auto`.
-        // `open:` keeps the display change behind the open state; a bare `grid`
-        // beats the UA `dialog:not([open]){display:none}`, leaving a closed
-        // 100dvw dialog in flow that overflows the page by the scrollbar width.
-        className="lightbox m-auto h-dvh max-h-dvh w-dvw max-w-dvw place-items-center bg-transparent p-4 open:grid"
+        aria-label={`${title ?? (image.alt || "Image")}, full size image`}
+        // `open:grid`, because a bare `grid` would override the browser's
+        // `display: none` and leave the closed dialog in the layout.
+        className="m-auto h-dvh max-h-dvh w-dvw max-w-dvw place-items-center bg-transparent p-4 transition-opacity duration-250 ease-out-expo backdrop:bg-[rgb(3_6_11/0.88)] backdrop:backdrop-blur-[6px] open:grid starting:opacity-0"
       >
         {isOpen && (
           <figure
-            // Aspect-ratio width fills the viewer consistently—preventing narrow/wide images from looking
-            // stranded mid-screen—while 72rem/82dvh caps preserve viewport margins.
-            // The intrinsic-width cap is what keeps the viewer sharp: without it
-            // a small asset stretches to the 72rem/82dvh frame and the browser
-            // upscales past the pixels Sanity actually has. Better to show it at
-            // native size than blown up and soft.
+            // As large as fits in 72rem by 82dvh with room for the caption, but
+            // never past the image's own pixels, where it would turn soft.
             style={{
-              maxWidth: `min(${intrinsicWidth}px, 72rem, calc((82dvh - ${captionReserve}) * ${intrinsicWidth / intrinsicHeight}))`,
+              maxWidth: `min(${image.width}px, 72rem, calc((82dvh - ${hasCaption ? "3rem" : "0rem"}) * ${image.width / image.height}))`,
             }}
             className="relative w-full overflow-hidden rounded-2xl border border-line-strong bg-ink-850 shadow-[0_40px_120px_-20px_rgb(0_0_0/0.9)]"
           >
-            <Image
-              src={imageUrl}
-              alt={image.alt ?? ""}
-              width={intrinsicWidth}
-              height={intrinsicHeight}
-              // No sizes: the frame is capped at the intrinsic width above, so
-              // the 1x/2x srcset Next derives from it is already the right
-              // ladder and a `sizes` guess could only undershoot it.
-              quality={90}
-              placeholder={lqip ? "blur" : "empty"}
-              blurDataURL={lqip}
-              // Keeps animated GIFs playing at full size instead of showing the
-              // flattened first frame the optimizer would return.
-              unoptimized={isAnimatedImage(image)}
-              className="h-auto w-full object-contain"
-            />
+            {/* No `sizes`: the frame never outgrows the image's own width, so
+                the 1x and 2x sources Next.js derives from that are enough. */}
+            <CmsImage image={image} className="h-auto w-full object-contain" />
             <button
               type="button"
-              onClick={() => setIsOpen(false)}
+              onClick={() => dialogRef.current?.close()}
               aria-label="Close image viewer"
               className="absolute top-3 right-3 flex size-10 items-center justify-center rounded-full border border-line-strong bg-ink-900/80 text-slate-300 backdrop-blur-md transition-colors hover:border-brand/50 hover:text-brand"
             >
               <X size={18} aria-hidden="true" />
             </button>
-            {(title || image.caption) && (
+            {hasCaption && (
               <figcaption className="border-t border-line px-5 py-3 text-sm">
                 {title && (
                   <span className="font-semibold text-white">{title}</span>

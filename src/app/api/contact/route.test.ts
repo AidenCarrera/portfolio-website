@@ -1,7 +1,6 @@
-import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CONTACT_LIMITS } from "@/lib/contact";
-import { FALLBACK_PROFILE, getWebsiteProfile } from "@/lib/profile";
+import { getWebsiteProfile, type WebsiteProfile } from "@/lib/profile";
 import { POST } from "./route";
 
 const send = vi.hoisted(() => vi.fn());
@@ -12,10 +11,7 @@ vi.mock("resend", () => ({
   },
 }));
 
-vi.mock("@/lib/profile", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/profile")>()),
-  getWebsiteProfile: vi.fn(),
-}));
+vi.mock("@/lib/profile", () => ({ getWebsiteProfile: vi.fn() }));
 
 const VALID = {
   name: "Ada",
@@ -23,12 +19,16 @@ const VALID = {
   message: "Hello there",
 };
 
+function mockRecipient(email: string | null) {
+  vi.mocked(getWebsiteProfile).mockResolvedValue({ email } as WebsiteProfile);
+}
+
 // The limiter's map outlives each test, so every test gets its own client.
 let clientId = 0;
 
 function post(body: unknown, forwardedFor = `client-${clientId}`) {
   return POST(
-    new NextRequest("http://localhost/api/contact", {
+    new Request("http://localhost/api/contact", {
       method: "POST",
       headers: { "x-forwarded-for": forwardedFor },
       body: typeof body === "string" ? body : JSON.stringify(body),
@@ -40,12 +40,8 @@ beforeEach(() => {
   clientId++;
   vi.stubEnv("RESEND_API_KEY", "key");
   vi.stubEnv("RESEND_FROM_EMAIL", "site@example.com");
-  vi.mocked(getWebsiteProfile).mockResolvedValue({
-    ...FALLBACK_PROFILE,
-    email: "owner@example.com",
-  });
+  mockRecipient("owner@example.com");
   send.mockResolvedValue({ data: { id: "sent" }, error: null });
-  vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -116,13 +112,18 @@ describe("delivery", () => {
   );
 
   it("is unavailable without a recipient", async () => {
-    vi.mocked(getWebsiteProfile).mockResolvedValue({
-      ...FALLBACK_PROFILE,
-      email: undefined,
-    });
+    mockRecipient(null);
 
     expect((await post(VALID)).status).toBe(503);
     expect(send).not.toHaveBeenCalled();
+  });
+
+  it("sends to CONTACT_EMAIL while Sanity is down", async () => {
+    vi.stubEnv("CONTACT_EMAIL", "fallback@example.com");
+    vi.mocked(getWebsiteProfile).mockRejectedValue(new Error("offline"));
+
+    expect((await post(VALID)).status).toBe(200);
+    expect(send.mock.calls[0][0].to).toBe("fallback@example.com");
   });
 });
 

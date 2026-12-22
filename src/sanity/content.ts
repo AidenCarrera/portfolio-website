@@ -1,67 +1,65 @@
 import { defineQuery } from "next-sanity";
 import { sanityFetch } from "@/sanity/client";
 import type {
-  SanityAboutPage,
-  SanityGearItem,
-  SanityMusic,
-  SanityProfile,
-  SanityProject,
-  SanityResumePage,
-} from "@/sanity/types";
+  AboutPageQueryResult,
+  GearItemsQueryResult,
+  MusicSnippetsQueryResult,
+  ProfileQueryResult,
+  ProjectDetailsQueryResult,
+  ProjectsQueryResult,
+  ResumePageQueryResult,
+} from "@/sanity/sanity.types";
 
-const imageProjection = `{
-  _key,
-  alt,
+// Run `pnpm sanity:typegen` after changing a query here or a schema. It writes
+// the type of each result to sanity.types.ts.
+
+// An image can outlive the file it points at. Every query leaves such images
+// out, so the fallbacks here only tell the type generator what cannot be null.
+const imageFields = `
+  "url": coalesce(asset->url, ""),
+  "alt": coalesce(alt, ""),
   caption,
+  "width": coalesce(asset->metadata.dimensions.width, 1600),
+  "height": coalesce(asset->metadata.dimensions.height, 900),
+  "lqip": asset->metadata.lqip,
+  "isAnimated": asset->mimeType == "image/gif"
+`;
+
+const projectsQuery = defineQuery(`*[_type == "project"] {
+  githubRepository,
+  hiddenFromProjects,
   displayOrder,
-  asset->{
-    _id,
-    url,
-    mimeType,
-    extension,
-    metadata { dimensions, lqip }
-  }
-}`;
+  repoNameOverwrite,
+  cardDescription,
+  tagsOverwrite,
+  "heroImage": select(defined(heroImage.asset->url) => heroImage { ${imageFields} })
+}`);
 
-const projectsQuery = defineQuery(`*[_type == "project"] |
-  order(coalesce(displayOrder, 999) asc, githubRepository asc) {
-    _id,
-    githubRepository,
-    "hiddenFromProjects": coalesce(hiddenFromProjects, false),
-    displayOrder,
-    repoNameOverwrite,
-    cardDescription,
-    tagsOverwrite,
-    role,
-    timeframe,
-    status,
-    "highlights": coalesce(highlights, []),
-    heroImage ${imageProjection},
-    "gallery": coalesce(gallery[] ${imageProjection}, []),
-    "detailContent": coalesce(detailContent, [])
-  }`);
+const projectDetailsQuery =
+  defineQuery(`*[_type == "project" && lower(githubRepository) == lower($repository)][0] {
+  role,
+  timeframe,
+  status,
+  "highlights": coalesce(highlights, []),
+  "gallery": coalesce(gallery[defined(asset->url)] { _key, ${imageFields} }, []),
+  "detailContent": coalesce(detailContent, [])
+}`);
 
-const musicQuery = defineQuery(`*[_type == "music"] |
-  order(_createdAt asc) {
-    _id,
-    name,
-    audio {
-      asset->{
-        _id,
-        url
-      }
-    }
-  }`);
+const musicSnippetsQuery =
+  defineQuery(`*[_type == "music" && defined(audio.asset->url)] | order(_createdAt asc) {
+  "id": _id,
+  "title": name,
+  "audioUrl": coalesce(audio.asset->url, "")
+}`);
 
 const profileQuery = defineQuery(`*[_type == "profile"][0] {
-  _id,
   name,
   email,
   aboutMe,
   landingText,
   sloganText,
   availabilityText,
-  portrait ${imageProjection},
+  "portrait": select(defined(portrait.asset->url) => portrait { ${imageFields} }),
   skillsIntro,
   "skills": coalesce(skills[] {
     _key,
@@ -70,30 +68,29 @@ const profileQuery = defineQuery(`*[_type == "profile"][0] {
     "items": coalesce(items, [])
   }, []),
   projectsIntro,
-  "featuredProjects": coalesce(featuredProjects[]->githubRepository, []),
+  "featuredProjects": coalesce(featuredProjects[defined(@->githubRepository)]->githubRepository, []),
   featuredProjectCount,
   musicIntro
 }`);
 
 const aboutPageQuery = defineQuery(`*[_type == "aboutPage"][0] {
-  _id,
-  eyebrow,
   heading,
   intro,
-  portrait ${imageProjection},
+  "portrait": select(defined(portrait.asset->url) => portrait { ${imageFields} }),
   locationLabel,
   graduationLabel,
   availabilityLabel,
   galleryHeading,
   galleryIntro,
-  "gallery": coalesce(gallery[] ${imageProjection}, []),
+  "gallery": coalesce(
+    gallery[defined(asset->url)] | order(coalesce(displayOrder, 999) asc) { _key, ${imageFields} },
+    []
+  ),
   seoDescription
 }`);
 
 const resumePageQuery = defineQuery(`*[_type == "resumePage"][0] {
-  _id,
   name,
-  eyebrow,
   summary,
   "contactLinks": coalesce(contactLinks[] {
     _key,
@@ -101,13 +98,7 @@ const resumePageQuery = defineQuery(`*[_type == "resumePage"][0] {
     url,
     icon
   }, []),
-  resumeFile {
-    asset->{
-      _id,
-      url,
-      originalFilename
-    }
-  },
+  "file": resumeFile.asset->{ url, originalFilename },
   education {
     school,
     location,
@@ -142,34 +133,42 @@ const resumePageQuery = defineQuery(`*[_type == "resumePage"][0] {
 
 const gearItemsQuery = defineQuery(`*[_type == "gearItem"] |
   order(coalesce(sortOrder, 999) asc, name asc) {
-    _id,
-    name,
-    type,
-    category,
-    "featured": coalesce(featured, false),
-    image ${imageProjection}
-  }`);
+  _id,
+  name,
+  type,
+  category,
+  featured,
+  "image": select(defined(image.asset->url) => image { ${imageFields} })
+}`);
 
-export function getSanityProjects(): Promise<SanityProject[]> {
-  return sanityFetch<SanityProject[]>(projectsQuery, []);
+export async function getSanityProjects() {
+  return (await sanityFetch<ProjectsQueryResult>(projectsQuery)) ?? [];
 }
 
-export function getSanityMusic(): Promise<SanityMusic[]> {
-  return sanityFetch<SanityMusic[]>(musicQuery, []);
+export function getSanityProjectDetails(repository: string) {
+  return sanityFetch<ProjectDetailsQueryResult>(projectDetailsQuery, {
+    repository,
+  });
 }
 
-export function getSanityProfile(): Promise<SanityProfile | null> {
-  return sanityFetch<SanityProfile | null>(profileQuery, null);
+export async function getMusicSnippets() {
+  return (
+    (await sanityFetch<MusicSnippetsQueryResult>(musicSnippetsQuery)) ?? []
+  );
 }
 
-export function getSanityAboutPage(): Promise<SanityAboutPage | null> {
-  return sanityFetch<SanityAboutPage | null>(aboutPageQuery, null);
+export function getSanityProfile() {
+  return sanityFetch<ProfileQueryResult>(profileQuery);
 }
 
-export function getSanityResumePage(): Promise<SanityResumePage | null> {
-  return sanityFetch<SanityResumePage | null>(resumePageQuery, null);
+export function getSanityAboutPage() {
+  return sanityFetch<AboutPageQueryResult>(aboutPageQuery);
 }
 
-export function getSanityGearItems(): Promise<SanityGearItem[]> {
-  return sanityFetch<SanityGearItem[]>(gearItemsQuery, []);
+export function getSanityResumePage() {
+  return sanityFetch<ResumePageQueryResult>(resumePageQuery);
+}
+
+export async function getGearItems() {
+  return (await sanityFetch<GearItemsQueryResult>(gearItemsQuery)) ?? [];
 }

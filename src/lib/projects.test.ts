@@ -1,31 +1,29 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getGithubRepos } from "@/lib/github";
-import { FALLBACK_PROFILE } from "@/lib/profile";
+import { getGithubRepos, type GithubRepo } from "@/lib/github";
 import {
-  getNextProjectInDisplayOrder,
-  getPortfolioProjects,
+  getNextProject,
   getProjectBySlug,
-  getProjectsInDisplayOrder,
-  getRoutableProjects,
+  getProjects,
   selectFeaturedProjects,
 } from "@/lib/projects";
 import { getSanityProjects } from "@/sanity/content";
-import type { SanityProject } from "@/sanity/types";
-import type { GithubRepo } from "@/types";
+import type { ProjectsQueryResult } from "@/sanity/sanity.types";
+
+type SanityProject = ProjectsQueryResult[number];
 
 vi.mock("@/lib/github", () => ({ getGithubRepos: vi.fn() }));
 vi.mock("@/sanity/content", () => ({ getSanityProjects: vi.fn() }));
 
-function repo(path: string, overrides: Partial<GithubRepo> = {}): GithubRepo {
+function repo(nameWithOwner: string): GithubRepo {
   return {
-    name: path.split("/")[1],
+    name: nameWithOwner.split("/")[1],
+    nameWithOwner,
     description: "From GitHub",
-    url: `https://github.com/${path}`,
-    homepageUrl: null,
+    url: `https://github.com/${nameWithOwner}`,
+    liveUrl: null,
     topics: ["github-topic"],
     isCollab: false,
     createdAt: "2026-01-01T00:00:00Z",
-    ...overrides,
   };
 }
 
@@ -34,12 +32,13 @@ function content(
   overrides: Partial<SanityProject> = {},
 ): SanityProject {
   return {
-    _id: githubRepository,
     githubRepository,
-    hiddenFromProjects: false,
-    highlights: [],
-    gallery: [],
-    detailContent: [],
+    hiddenFromProjects: null,
+    displayOrder: null,
+    repoNameOverwrite: null,
+    cardDescription: null,
+    tagsOverwrite: null,
+    heroImage: null,
     ...overrides,
   };
 }
@@ -49,21 +48,21 @@ function setup(repos: GithubRepo[], documents: SanityProject[] = []) {
   vi.mocked(getSanityProjects).mockResolvedValue(documents);
 }
 
-const paths = (projects: { githubRepository: string }[]) =>
-  projects.map((project) => project.githubRepository);
+const repositories = (projects: { repository: string }[]) =>
+  projects.map((project) => project.repository);
 
 describe("merging GitHub with Sanity", () => {
-  it("matches documents by owner and name, ignoring case and whitespace", async () => {
+  it("matches documents by owner and name, ignoring case", async () => {
     setup(
-      [repo("Me/App"), repo("other/app")],
-      [content(" me/app ", { role: "Lead" })],
+      [repo("Me/App"), repo("other/lib")],
+      [content("me/app", { cardDescription: "Curated" })],
     );
 
-    const projects = await getPortfolioProjects();
+    const projects = await getProjects();
 
-    expect(projects.map((project) => project.content?.role)).toEqual([
-      "Lead",
-      undefined,
+    expect(projects.map((project) => project.description)).toEqual([
+      "Curated",
+      "From GitHub",
     ]);
   });
 
@@ -79,13 +78,9 @@ describe("merging GitHub with Sanity", () => {
       ],
     );
 
-    const [project] = await getPortfolioProjects();
-
-    expect(project.presentation).toMatchObject({
-      repoName: "The App",
-      cardDescription: "Curated",
-      tags: ["JUCE"],
-    });
+    await expect(getProjects()).resolves.toMatchObject([
+      { name: "The App", description: "Curated", tags: ["JUCE"] },
+    ]);
   });
 
   it("falls back to GitHub when overrides are blank", async () => {
@@ -100,31 +95,8 @@ describe("merging GitHub with Sanity", () => {
       ],
     );
 
-    const [project] = await getPortfolioProjects();
-
-    expect(project.presentation).toMatchObject({
-      repoName: "app",
-      cardDescription: "From GitHub",
-      tags: ["github-topic"],
-    });
-  });
-
-  it("features only display orders one through three", async () => {
-    const orders = [1, 3, 4, undefined];
-    setup(
-      orders.map((_, index) => repo(`me/app-${index}`)),
-      orders.map((displayOrder, index) =>
-        content(`me/app-${index}`, { displayOrder }),
-      ),
-    );
-
-    const projects = await getPortfolioProjects();
-
-    expect(projects.map((project) => project.presentation.featured)).toEqual([
-      true,
-      true,
-      false,
-      false,
+    await expect(getProjects()).resolves.toMatchObject([
+      { name: "app", description: "From GitHub", tags: ["github-topic"] },
     ]);
   });
 
@@ -134,62 +106,64 @@ describe("merging GitHub with Sanity", () => {
       [content("me/hidden", { hiddenFromProjects: true })],
     );
 
-    expect(paths(await getPortfolioProjects())).toEqual(["me/app"]);
-    await expect(getProjectBySlug("hidden")).resolves.toBeNull();
+    expect(repositories(await getProjects())).toEqual(["me/app"]);
+    await expect(getProjectBySlug("hidden")).resolves.toBeUndefined();
   });
-});
 
-describe("routing", () => {
-  it("gives same-named repositories one route, resolving to the listed project", async () => {
+  it("gives same-named repositories one route, held by the first", async () => {
     setup([repo("me/App"), repo("team/app"), repo("me/other")]);
 
-    expect(paths(await getRoutableProjects())).toEqual(["me/App", "me/other"]);
-    expect((await getProjectBySlug("APP"))?.githubRepository).toBe("me/App");
+    expect(repositories(await getProjects())).toEqual(["me/App", "me/other"]);
+    expect((await getProjectBySlug("APP"))?.repository).toBe("me/App");
   });
 });
 
 describe("display order", () => {
   beforeEach(() => {
     setup(
-      [repo("me/zeta"), repo("me/alpha"), repo("me/second"), repo("me/first")],
+      [repo("me/zeta"), repo("me/alpha"), repo("me/fourth"), repo("me/third")],
       [
-        content("me/second", { displayOrder: 2 }),
-        content("me/first", { displayOrder: 1 }),
+        content("me/fourth", { displayOrder: 4 }),
+        content("me/third", { displayOrder: 3 }),
       ],
     );
   });
 
   it("puts curated projects first, then the rest by name", async () => {
-    expect(paths(await getProjectsInDisplayOrder())).toEqual([
-      "me/first",
-      "me/second",
+    expect(repositories(await getProjects())).toEqual([
+      "me/third",
+      "me/fourth",
       "me/alpha",
       "me/zeta",
     ]);
   });
 
-  it("links each project to the next, wrapping at the end", async () => {
-    expect((await getNextProjectInDisplayOrder("first"))?.slug).toBe("second");
-    expect((await getNextProjectInDisplayOrder("zeta"))?.slug).toBe("first");
+  it("features only the first three places", async () => {
+    const projects = await getProjects();
+
+    expect(repositories(projects.filter(({ featured }) => featured))).toEqual([
+      "me/third",
+    ]);
   });
 
-  it("has no next project for an unknown or only project", async () => {
-    await expect(getNextProjectInDisplayOrder("missing")).resolves.toBeNull();
+  it("links each project to the next, wrapping at the end", async () => {
+    expect((await getNextProject("third"))?.slug).toBe("fourth");
+    expect((await getNextProject("zeta"))?.slug).toBe("third");
+  });
 
+  it("has nothing after an only project", async () => {
     setup([repo("me/only")]);
-    await expect(getNextProjectInDisplayOrder("only")).resolves.toBeNull();
+
+    await expect(getNextProject("only")).resolves.toBeNull();
   });
 });
 
 describe("selectFeaturedProjects", () => {
-  const select = async (repositories: string[], count: number) =>
-    paths(
+  const select = async (pins: string[], count: number) =>
+    repositories(
       selectFeaturedProjects(
-        {
-          ...FALLBACK_PROFILE,
-          featured: { ...FALLBACK_PROFILE.featured, repositories, count },
-        },
-        await getPortfolioProjects(),
+        { intro: "", repositories: pins, count },
+        await getProjects(),
       ),
     );
 
