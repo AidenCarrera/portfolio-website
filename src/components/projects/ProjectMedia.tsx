@@ -26,6 +26,7 @@ export default function ProjectMedia({
         <CmsImage
           image={project.heroImage}
           fill
+          frameRatio={16 / 10}
           sizes={sizes}
           className="object-cover transition-transform duration-700 ease-out-expo group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
