@@ -4,6 +4,7 @@ const devOrigin = process.env.DEV_ORIGIN?.trim();
 
 const nextConfig: NextConfig = {
   ...(devOrigin ? { allowedDevOrigins: [devOrigin] } : {}),
+  reactCompiler: true,
   images: {
     remotePatterns: [
       {

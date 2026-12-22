@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { motion } from "motion/react";
 import RepoGrid from "@/components/projects/RepoGrid";
 import CategoryFilter from "@/components/common/CategoryFilter";
@@ -26,34 +26,31 @@ export default function ProjectsClient({
 
   // Preserve topic casing for display; use the normalized form only for matching.
   // If spellings differ, prefer the capitalized version (e.g. "GraphQL").
-  const categories = useMemo<CategoryOption[]>(() => {
-    const topicByCategory = new Map<string, string>();
+  const topicByCategory = new Map<string, string>();
+  for (const project of projects) {
+    for (const topic of project.presentation.tags) {
+      const category = normalizeTag(topic);
+      if (!category) {
+        continue;
+      }
 
-    for (const project of projects) {
-      for (const topic of project.presentation.tags) {
-        const category = normalizeTag(topic);
-        if (!category) {
-          continue;
-        }
+      const current = topicByCategory.get(category);
+      const addsCasing =
+        current === current?.toLowerCase() && topic !== topic.toLowerCase();
 
-        const current = topicByCategory.get(category);
-        const addsCasing =
-          current === current?.toLowerCase() && topic !== topic.toLowerCase();
-
-        if (current === undefined || addsCasing) {
-          topicByCategory.set(category, topic);
-        }
+      if (current === undefined || addsCasing) {
+        topicByCategory.set(category, topic);
       }
     }
+  }
 
-    return [
-      { value: "all", label: "All" },
-      ...Array.from(topicByCategory, ([value, topic]) => ({
-        value,
-        label: formatTagName(topic),
-      })).sort((a, b) => a.label.localeCompare(b.label)),
-    ];
-  }, [projects]);
+  const categories: CategoryOption[] = [
+    { value: "all", label: "All" },
+    ...Array.from(topicByCategory, ([value, topic]) => ({
+      value,
+      label: formatTagName(topic),
+    })).sort((a, b) => a.label.localeCompare(b.label)),
+  ];
 
   const filteredProjects =
     selectedCategory === "all"
