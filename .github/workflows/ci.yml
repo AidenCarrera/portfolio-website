@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces its running check; runs on main finish.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci:
+    name: Check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Reads pnpm from package.json and Node.js from .node-version, then installs.
+      - name: Set up pnpm and Node.js, install dependencies
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          require-lockfile: true
+          cache: true
+          save-cache: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Check formatting, lint, and types
+        run: pnpm check
+
+      - name: Validate Sanity schema
+        run: pnpm sanity:validate
+        env:
+          SANITY_STUDIO_PROJECT_ID: placeholder
+          SANITY_STUDIO_DATASET: placeholder
+
+      # Runs without secrets; the site builds on its fallback content.
+      - name: Build
+        run: pnpm build

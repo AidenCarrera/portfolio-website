@@ -11,7 +11,7 @@ interface EmailCopyFieldProps {
 
 const SIZES = {
   default: "h-12 text-[0.9375rem]",
-  large: "h-14 text-base sm:text-lg",
+  large: "h-14 text-[0.9375rem] sm:text-lg",
 } as const;
 
 const COPIED_RESET_MS = 2000;

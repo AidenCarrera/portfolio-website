@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
   Wrench,
@@ -238,37 +238,31 @@ function PluginList({ items }: { items: SanityGearItem[] }) {
 export default function GearSection({ gear }: GearSectionProps) {
   const [activeType, setActiveType] = useState<GearItemType | "all">("all");
 
-  const sections = useMemo(() => {
-    const itemsByType = new Map<GearItemType, SanityGearItem[]>();
+  const itemsByType = new Map<GearItemType, SanityGearItem[]>();
+  for (const item of gear) {
+    const typeItems = itemsByType.get(item.type) ?? [];
+    typeItems.push(item);
+    itemsByType.set(item.type, typeItems);
+  }
 
-    for (const item of gear) {
-      const typeItems = itemsByType.get(item.type) ?? [];
-      typeItems.push(item);
-      itemsByType.set(item.type, typeItems);
-    }
-
-    return TYPE_SECTIONS.map((section) => ({
-      ...section,
-      items: itemsByType.get(section.type) ?? [],
-    })).filter((section) => section.items.length > 0);
-  }, [gear]);
+  const sections = TYPE_SECTIONS.map((section) => ({
+    ...section,
+    items: itemsByType.get(section.type) ?? [],
+  })).filter((section) => section.items.length > 0);
 
   const visibleSections =
     activeType === "all"
       ? sections
       : sections.filter((section) => section.type === activeType);
 
-  const categories = useMemo(
-    () => [
-      { value: "all", label: "All", count: gear.length },
-      ...sections.map((section) => ({
-        value: section.type,
-        label: section.title,
-        count: section.items.length,
-      })),
-    ],
-    [gear.length, sections],
-  );
+  const categories = [
+    { value: "all", label: "All", count: gear.length },
+    ...sections.map((section) => ({
+      value: section.type,
+      label: section.title,
+      count: section.items.length,
+    })),
+  ];
 
   return (
     <section aria-labelledby="gear-heading">

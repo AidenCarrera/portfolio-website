@@ -46,7 +46,7 @@ export function useTapePlayer(activeSnippet: MusicSnippet | null) {
     }
   }, [volume]);
 
-  const togglePlay = useCallback(async () => {
+  const togglePlay = async () => {
     const audio = audioRef.current;
     if (!activeSnippet || !audio) return;
 
@@ -61,33 +61,33 @@ export function useTapePlayer(activeSnippet: MusicSnippet | null) {
       console.error("Unable to start audio playback:", error);
       syncPlayState();
     }
-  }, [activeSnippet, syncPlayState]);
+  };
 
-  const stop = useCallback(() => {
+  const stop = () => {
     const audio = audioRef.current;
     if (!audio) return;
     audio.pause();
     audio.currentTime = 0;
-  }, []);
+  };
 
-  const seek = useCallback((newTime: number) => {
+  const seek = (newTime: number) => {
     setCurrentTime(newTime);
     if (audioRef.current) {
       audioRef.current.currentTime = newTime;
     }
-  }, []);
+  };
 
-  const handleTimeUpdate = useCallback(() => {
+  const handleTimeUpdate = () => {
     if (audioRef.current) {
       setCurrentTime(audioRef.current.currentTime);
     }
-  }, []);
+  };
 
-  const handleLoadedMetadata = useCallback(() => {
+  const handleLoadedMetadata = () => {
     if (audioRef.current) {
       setDuration(audioRef.current.duration);
     }
-  }, []);
+  };
 
   return {
     isPlaying,
