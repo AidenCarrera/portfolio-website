@@ -4,11 +4,13 @@ import { useState } from "react";
 import { motion } from "motion/react";
 import RepoGrid from "@/components/projects/RepoGrid";
 import CategoryFilter from "@/components/common/CategoryFilter";
-import type { CategoryOption } from "@/components/common/CategoryFilter";
+import {
+  ALL_CATEGORIES,
+  filterAndSortProjects,
+  getProjectCategories,
+  type SortOption,
+} from "@/lib/projectFilters";
 import type { PortfolioProject } from "@/lib/projects";
-import { formatTagName, normalizeTag } from "@/lib/utils";
-
-type SortOption = "featured" | "newest" | "name";
 
 const SORT_OPTIONS: SortOption[] = ["featured", "newest", "name"];
 
@@ -21,64 +23,16 @@ export default function ProjectsClient({
   projects,
   defaultSort,
 }: ProjectsClientProps) {
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [selectedCategory, setSelectedCategory] =
+    useState<string>(ALL_CATEGORIES);
   const [sortBy, setSortBy] = useState<SortOption>(defaultSort);
 
-  // Preserve topic casing for display; use the normalized form only for matching.
-  // If spellings differ, prefer the capitalized version (e.g. "GraphQL").
-  const topicByCategory = new Map<string, string>();
-  for (const project of projects) {
-    for (const topic of project.presentation.tags) {
-      const category = normalizeTag(topic);
-      if (!category) {
-        continue;
-      }
-
-      const current = topicByCategory.get(category);
-      const addsCasing =
-        current === current?.toLowerCase() && topic !== topic.toLowerCase();
-
-      if (current === undefined || addsCasing) {
-        topicByCategory.set(category, topic);
-      }
-    }
-  }
-
-  const categories: CategoryOption[] = [
-    { value: "all", label: "All" },
-    ...Array.from(topicByCategory, ([value, topic]) => ({
-      value,
-      label: formatTagName(topic),
-    })).sort((a, b) => a.label.localeCompare(b.label)),
-  ];
-
-  const filteredProjects =
-    selectedCategory === "all"
-      ? projects
-      : projects.filter((project) =>
-          project.presentation.tags
-            .map((topic) => normalizeTag(topic))
-            .includes(selectedCategory),
-        );
-
-  const sortedProjects = [...filteredProjects].sort((a, b) => {
-    if (sortBy === "featured") {
-      if (a.presentation.featured !== b.presentation.featured) {
-        return a.presentation.featured ? -1 : 1;
-      }
-      if (a.presentation.displayOrder !== b.presentation.displayOrder) {
-        return a.presentation.displayOrder - b.presentation.displayOrder;
-      }
-      return a.presentation.repoName.localeCompare(b.presentation.repoName);
-    }
-    if (sortBy === "newest") {
-      return (
-        new Date(b.github.createdAt).getTime() -
-        new Date(a.github.createdAt).getTime()
-      );
-    }
-    return a.presentation.repoName.localeCompare(b.presentation.repoName);
-  });
+  const categories = getProjectCategories(projects);
+  const sortedProjects = filterAndSortProjects(
+    projects,
+    selectedCategory,
+    sortBy,
+  );
 
   if (projects.length === 0) {
     return (

@@ -124,7 +124,7 @@ Add the required `.env.local` values to the Vercel project. `SANITY_STUDIO_APP_I
 Before pushing, run:
 
 ```bash
-pnpm check  # formatting, lint, and types
+pnpm check  # formatting, lint, types, and unit tests
 pnpm build
 pnpm sanity:validate
 ```

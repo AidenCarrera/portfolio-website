@@ -32,7 +32,7 @@ jobs:
           cache: true
           save-cache: ${{ github.ref == 'refs/heads/main' }}
 
-      - name: Check formatting, lint, and types
+      - name: Check formatting, lint, types, and unit tests
         run: pnpm check
 
       - name: Validate Sanity schema
