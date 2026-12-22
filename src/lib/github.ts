@@ -25,9 +25,7 @@ interface GitHubGraphQLResponse {
 
 export function getGitHubProfileUrl(): string | null {
   const username = process.env.GITHUB_USERNAME?.trim();
-  return username
-    ? `https://github.com/${encodeURIComponent(username)}`
-    : null;
+  return username ? `https://github.com/${encodeURIComponent(username)}` : null;
 }
 
 export async function getGithubRepos(): Promise<GithubRepo[]> {
@@ -97,8 +95,7 @@ export async function getGithubRepos(): Promise<GithubRepo[]> {
       return [];
     }
 
-    const { data, errors } =
-      (await res.json()) as GitHubGraphQLResponse;
+    const { data, errors } = (await res.json()) as GitHubGraphQLResponse;
 
     if (errors) {
       console.error("GitHub GraphQL errors:", errors);

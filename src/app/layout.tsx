@@ -102,10 +102,15 @@ export default async function RootLayout({
   return (
     // Browser extensions stamp attributes onto html and body before
     // hydration; suppressing here does not affect any child.
-    <html lang="en" suppressHydrationWarning>
+    // The font variables belong on html: the theme reads them on :root.
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${geistSans.variable} ${geistMono.variable}`}
+    >
       <body
         suppressHydrationWarning
-        className={`${geistSans.variable} ${geistMono.variable} flex min-h-screen flex-col antialiased`}
+        className="flex min-h-screen flex-col antialiased"
       >
         <JsonLd data={getGlobalStructuredData(profile)} />
         <ScrollToTop />

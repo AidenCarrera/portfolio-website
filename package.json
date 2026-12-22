@@ -16,7 +16,10 @@
     "sanity:build": "sanity build",
     "sanity:deploy": "sanity deploy",
     "sanity:validate": "sanity schema validate",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck"
   },
   "dependencies": {
     "@sanity/vision": "^7.1.0",
