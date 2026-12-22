@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
+
 const TOKEN_URL = "https://accounts.spotify.com/api/token";
 const fetchMock = vi.fn<(url: string) => Promise<Response>>();
 

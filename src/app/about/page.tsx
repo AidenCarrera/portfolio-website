@@ -19,8 +19,6 @@ import { socialLinks } from "@/lib/socialLinks";
 import { getAboutPageStructuredData } from "@/lib/structuredData";
 import { BUTTON_PRIMARY, BUTTON_SECONDARY, CONTAINER } from "@/lib/styles";
 
-export const revalidate = 3600;
-
 export async function generateMetadata(): Promise<Metadata> {
   const about = await getAboutPage();
 

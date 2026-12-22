@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getGithubRepos } from "@/lib/github";
 
+vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
+
 const fetchMock = vi.fn<typeof fetch>();
 
 function node(owner: string, name: string, overrides = {}) {

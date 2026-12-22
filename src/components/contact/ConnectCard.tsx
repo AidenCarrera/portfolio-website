@@ -7,8 +7,8 @@ export default function ConnectCard() {
   }
 
   return (
-    <section aria-labelledby="connect-heading">
-      <h2 id="connect-heading" className="eyebrow text-muted">
+    <section aria-labelledby="connect-links-heading">
+      <h2 id="connect-links-heading" className="eyebrow text-muted">
         Connect
       </h2>
       <ul className="mt-4 border-t border-line">

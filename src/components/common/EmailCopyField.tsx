@@ -25,7 +25,15 @@ export default function EmailCopyField({
     undefined,
   );
 
-  useEffect(() => () => clearTimeout(resetTimer.current), []);
+  // Also runs when navigation hides the page, which keeps its state: without
+  // the timer, "copied" would still be showing on return.
+  useEffect(
+    () => () => {
+      clearTimeout(resetTimer.current);
+      setCopied(false);
+    },
+    [],
+  );
 
   const copyEmail = async () => {
     try {

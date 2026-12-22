@@ -22,8 +22,6 @@ import {
 } from "@/lib/styles";
 import type { ResumeContactIcon } from "@/sanity/types";
 
-export const revalidate = 3600;
-
 const labels = {
   download: "Download PDF",
   education: "Education",

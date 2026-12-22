@@ -7,9 +7,6 @@ import { BUTTON_SECONDARY, CONTAINER } from "@/lib/styles";
 import ProjectsClient from "./ProjectsClient";
 import type { Metadata } from "next";
 
-// Explicit 5-min revalidate ensures page refreshes even without GitHub credentials.
-export const revalidate = 300;
-
 export const metadata: Metadata = {
   title: "Projects",
   description:

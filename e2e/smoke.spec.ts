@@ -89,3 +89,33 @@ test("contact form shows validation errors without sending", async ({
 
   expect(submissions).toBe(0);
 });
+
+test("a sent message's confirmation is gone on return, but a draft is kept", async ({
+  page,
+}) => {
+  // Fulfilled here, so nothing is sent.
+  await page.route("**/api/contact", (route) => route.fulfill({ json: {} }));
+  await page.goto("/contact", { waitUntil: "networkidle" });
+
+  const message = page.getByRole("textbox", { name: "Message" });
+  const confirmation = page.getByText("Thanks for reaching out!");
+  const leaveAndReturn = async () => {
+    await page.getByRole("link", { name: "Privacy" }).click();
+    await expect(page).toHaveURL("/privacy");
+    await page.goBack();
+    await expect(message).toBeVisible();
+  };
+
+  await page.getByRole("textbox", { name: "Name" }).fill("Ada");
+  await page.getByRole("textbox", { name: "Email" }).fill("ada@example.com");
+  await message.fill("Hello");
+  await page.getByRole("button", { name: "Send Message" }).click();
+  await expect(confirmation).toBeVisible();
+
+  await leaveAndReturn();
+  await expect(confirmation).toBeHidden();
+
+  await message.fill("A draft");
+  await leaveAndReturn();
+  await expect(message).toHaveValue("A draft");
+});

@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import type { MusicTrack } from "@/types";
 
 const SPOTIFY_CLIENT_ID = process.env.SPOTIFY_CLIENT_ID;
@@ -17,10 +18,10 @@ interface SpotifyTrack {
 // Renew slightly early so a token is never handed out on the edge of expiry.
 const TOKEN_EXPIRY_MARGIN_MS = 60 * 1000;
 
-// Kept out of the Next data cache: that cache serves stale entries while
-// revalidating in the background, which would eventually hand out an expired
-// token and 401. An expiry-aware in-memory cache can't, and keeps the
-// credential off disk.
+// Kept out of the Next caches, hence the explicit `no-store` below: they serve
+// stale entries while revalidating in the background, which would eventually
+// hand out an expired token and 401. An expiry-aware in-memory cache can't, and
+// keeps the credential off disk.
 let cachedToken: { value: string; expiresAt: number } | null = null;
 
 async function getSpotifyAccessToken(): Promise<string> {
@@ -67,6 +68,9 @@ async function getSpotifyAccessToken(): Promise<string> {
 }
 
 export async function getSpotifyTracks(): Promise<MusicTrack[]> {
+  "use cache";
+  cacheLife({ revalidate: 3600 });
+
   if (!SPOTIFY_CLIENT_ID || !SPOTIFY_CLIENT_SECRET || !SPOTIFY_ARTIST_ID) {
     return [];
   }
@@ -78,7 +82,6 @@ export async function getSpotifyTracks(): Promise<MusicTrack[]> {
       `https://api.spotify.com/v1/artists/${encodeURIComponent(SPOTIFY_ARTIST_ID)}/albums?include_groups=album,single&market=US&limit=50`,
       {
         headers: { Authorization: `Bearer ${accessToken}` },
-        next: { revalidate: 3600 },
       },
     );
 
@@ -94,7 +97,6 @@ export async function getSpotifyTracks(): Promise<MusicTrack[]> {
         `https://api.spotify.com/v1/albums/${album.id}/tracks?market=US`,
         {
           headers: { Authorization: `Bearer ${accessToken}` },
-          next: { revalidate: 3600 },
         },
       );
 
