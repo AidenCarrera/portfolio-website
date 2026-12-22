@@ -1,34 +1,33 @@
 # Portfolio Website
 
-My personal portfolio for software development and music.
-It showcases my projects, released music, contact information, and the tools I use as a musician and audio programmer.
+[![CI](https://github.com/AidenCarrera/portfolio-website/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AidenCarrera/portfolio-website/actions/workflows/ci.yml)
+
+My personal portfolio for software and music. It has my projects, my resume, the music I've released, music clips, and the gear I use to make it.
 
 ## Features
 
-- GitHub project showcase with topic filtering and detail pages
-- Cassette tape player for upcoming music snippets
+- Projects pulled from GitHub, with topic filters and a page for each one
+- A cassette deck that plays snippets of upcoming music
 - Spotify embeds for released tracks
-- Gear showcase grouped by instruments, hardware, software, and plugins
-- Contact form with Resend delivery, validation, and per-IP rate limiting
-- Sanity Studio for content managed outside the repository
-- Skip links, keyboard-accessible audio controls, and visible focus states
-- Automatic sitemap generation and SEO metadata
+- My instruments, hardware, software, and plugins
+- About and resume pages
+- A contact form that emails me
 
 ## Stack
 
-- Next.js 16 and React 19
-- TypeScript 6
-- Tailwind CSS 4
-- Motion
-- Resend
-- Sanity
-- Vercel
+- Next.js 16, React 19 (with React Compiler), and TypeScript 7
+- Tailwind CSS 4 and Motion
+- Sanity for content
+- Resend for contact form emails
+- Vitest and Playwright for tests
+- Oxlint and Prettier for linting and formatting
+- Vercel for hosting, analytics, and Speed Insights
 
-`styled-components` is a required peer dependency of `sanity` and is not imported by the site itself.
+`styled-components` is only in `package.json` because Sanity needs it. The site doesn't use it.
 
-## Setup
+## Running it locally
 
-You'll need Git, Node.js, and pnpm. Fork the repository, then run:
+You'll need Git, Node.js 26, and pnpm. If you want your own copy, fork the repo first, then:
 
 ```bash
 git clone https://github.com/YOUR_USERNAME/portfolio-website.git
@@ -38,93 +37,110 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-The site runs at [localhost:3000](http://localhost:3000) with no configuration, using the defaults in `src/lib/profile.ts` and skipping integrations that are not configured. Fill in `.env.local` to enable the integrations.
+Then open [localhost:3000](http://localhost:3000). It runs fine with an empty `.env.local`, just with the default text and no projects or music. Fill in the keys for whichever services you want to use.
 
-The repository contains no fallback accounts or Sanity project IDs, so forks never reference my services.
+None of my accounts or IDs are in the repo, so a fork won't connect to my stuff. The default name and text in `src/lib/profile.ts` are mine though, so change those.
 
-### Studio
+## Scripts
 
-The Studio is hosted by Sanity and is not served from the Next.js app.
+| Command                | What it does                                                    |
+| ---------------------- | --------------------------------------------------------------- |
+| `pnpm dev`             | Starts the dev server                                           |
+| `pnpm dev:mobile`      | Same, but reachable from your phone (set `DEV_ORIGIN` first)    |
+| `pnpm build`           | Builds the site for production                                  |
+| `pnpm start`           | Runs the production build                                       |
+| `pnpm check`           | Runs the formatting, lint, type, and unit test checks in one go |
+| `pnpm format`          | Formats everything with Prettier                                |
+| `pnpm format:check`    | Checks formatting without changing files                        |
+| `pnpm lint`            | Runs Oxlint                                                     |
+| `pnpm typecheck`       | Generates the Next.js route types and runs TypeScript           |
+| `pnpm test`            | Runs the unit tests                                             |
+| `pnpm sanity:dev`      | Runs Sanity Studio at `localhost:3333`                          |
+| `pnpm sanity:build`    | Builds the Studio                                               |
+| `pnpm sanity:deploy`   | Deploys the Studio to `*.sanity.studio`                         |
+| `pnpm sanity:validate` | Checks the Sanity schema for mistakes                           |
+
+## Tests
+
+The unit tests sit next to the code they cover in `src`. They check the contact API, project filtering and sorting, and the GitHub, Spotify, and Sanity code, including what happens when Spotify or Sanity fails.
+
+The Playwright tests in `e2e` open the main pages of the production build and look for console errors. They also try the mobile menu and the contact form, without sending any real emails.
 
 ```bash
-pnpm sanity:dev     # local Studio at localhost:3333
-pnpm sanity:deploy  # deploy to *.sanity.studio
+pnpm test
+
+# Only needed the first time
+pnpm exec playwright install chromium
+
+pnpm build
+pnpm exec playwright test
 ```
 
-The first deploy creates the Studio app and returns its ID. Add that value to `SANITY_STUDIO_APP_ID` for later deployments.
+## CI
 
-Studio commands require a Sanity project ID and dataset, but the website can run without them. If you open the Studio from a new domain, add that origin to the project's CORS settings.
+GitHub Actions runs on every pull request and every push to `main`. It runs `pnpm check`, validates the Sanity schema, builds the site, and runs the Playwright tests on that build. It doesn't need any secrets because the site can build with its default content.
 
-## Environment Variables
+Dependabot opens dependency update PRs once a week.
 
-Copy [`.env.example`](./.env.example) to `.env.local`. Never commit `.env.local`.
+## Environment variables
 
-| Variable                   | Used for         | Purpose                                               |
-| -------------------------- | ---------------- | ----------------------------------------------------- |
-| `SITE_URL`                 | Deployment       | Canonical origin for URLs and metadata                |
-| `DEV_ORIGIN`               | Local dev        | LAN address `pnpm dev:mobile` may be reached from     |
-| `SANITY_STUDIO_PROJECT_ID` | Sanity content   | Sanity project ID                                     |
-| `SANITY_STUDIO_DATASET`    | Sanity content   | Sanity dataset name                                   |
-| `SANITY_STUDIO_APP_ID`     | Hosted Studio    | Studio app ID used for later deployments              |
-| `SANITY_DISABLED`          | Outage testing   | Disables Sanity to exercise fallback behavior         |
-| `GITHUB_PAT`               | GitHub projects  | Authenticates GitHub GraphQL requests                 |
-| `GITHUB_USERNAME`          | GitHub projects  | Selects the GitHub account and builds its profile URL |
-| `SPOTIFY_CLIENT_ID`        | Spotify releases | Authenticates Spotify API requests                    |
-| `SPOTIFY_CLIENT_SECRET`    | Spotify releases | Authenticates Spotify API requests                    |
-| `SPOTIFY_ARTIST_ID`        | Spotify releases | Selects the artist whose releases are shown           |
-| `RESEND_API_KEY`           | Contact form     | Authenticates email delivery                          |
-| `RESEND_FROM_EMAIL`        | Contact form     | Sender verified by the Resend account                 |
-| `CONTACT_EMAIL`            | Contact form     | Recipient unless the Sanity Profile provides one      |
-| `LINKEDIN_URL`             | Optional link    | LinkedIn profile URL                                  |
-| `INSTAGRAM_URL`            | Optional link    | Instagram profile URL                                 |
-| `YOUTUBE_URL`              | Optional link    | YouTube channel URL                                   |
+These go in `.env.local`, which should never be committed. They're only read on the server.
 
-All environment variables are server-side only. None use a `NEXT_PUBLIC_` prefix, so they are not exposed to the browser.
+| Variable                   | What it's for                                       |
+| -------------------------- | --------------------------------------------------- |
+| `SITE_URL`                 | The site's real URL, used for links and metadata    |
+| `DEV_ORIGIN`               | Your computer's local IP, for `pnpm dev:mobile`     |
+| `SANITY_STUDIO_PROJECT_ID` | Sanity project ID                                   |
+| `SANITY_STUDIO_DATASET`    | Sanity dataset name                                 |
+| `SANITY_STUDIO_APP_ID`     | Studio app ID, only for `pnpm sanity:deploy`        |
+| `SANITY_DISABLED`          | Set to `true` to see the site without Sanity        |
+| `GITHUB_PAT`               | GitHub token for loading repos (secret)             |
+| `GITHUB_USERNAME`          | Whose repos to show                                 |
+| `SPOTIFY_CLIENT_ID`        | Spotify app ID                                      |
+| `SPOTIFY_CLIENT_SECRET`    | Spotify app secret                                  |
+| `SPOTIFY_ARTIST_ID`        | Whose releases to show                              |
+| `RESEND_API_KEY`           | Resend key for the contact form (secret)            |
+| `RESEND_FROM_EMAIL`        | Address the emails come from, verified in Resend    |
+| `CONTACT_EMAIL`            | Where messages go if there's no email set in Sanity |
+| `LINKEDIN_URL`             | Optional LinkedIn link                              |
+| `INSTAGRAM_URL`            | Optional Instagram link                             |
+| `YOUTUBE_URL`              | Optional YouTube link                               |
 
-`GITHUB_PAT`, `RESEND_API_KEY`, and `SPOTIFY_CLIENT_SECRET` are secret values. The Sanity project ID and dataset are public identifiers.
+If `SITE_URL` is empty, the site uses the Vercel production domain, or localhost if there isn't one.
 
-`SITE_URL` resolves at build time and falls back to the Vercel production domain, then to localhost.
-
-If Sanity is unconfigured, disabled, or unavailable, the site continues to function. The homepage and metadata use the defaults in `src/lib/profile.ts`, projects fall back to GitHub data, and the snippet and gear sections show their empty states.
-
-Set `SANITY_DISABLED=true` to test this fallback behavior.
-
-The contact form requires `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, and a recipient through either `CONTACT_EMAIL` or the Sanity Profile email. It allows three submissions per IP per minute, tracked in memory.
+The contact form needs both Resend variables and somewhere to send the email. It's limited to three messages per minute from the same IP.
 
 ## Content
 
-GitHub is the source of truth for repository data, including names, descriptions, topics, links, ownership, and dates. Sanity enriches that data with portfolio-specific content.
+Project names, descriptions, topics, and dates come from GitHub. Sanity adds the extra stuff, like screenshots and write-ups, and can override the name, description, or tags.
 
-A `Projects` document matches a repository by its exact `owner/repository` identity and can add images, detail-page content, highlights, display order, and optional overrides for the repository name, description, and tags.
+In the Studio there's:
 
-Display order values `1` through `3` are marked Featured automatically. The Newest and Name sorts remain GitHub-driven.
+- **Landing**: homepage text, skills, pinned projects, and my name and email
+- **About**: the About page and its photos
+- **Resume**: everything on the resume page, plus the PDF
+- **Projects**: extra content for a repo, matched by `owner/repository`. Display order 1 to 3 marks a project as Featured, and you can hide a repo here too
+- **Music**: the snippets for the cassette deck
+- **Gear Item**: instruments, hardware, software, and plugins
 
-The other Sanity schemas are:
+The Studio runs separately from the site and needs a Sanity project ID and dataset. The first `pnpm sanity:deploy` gives you an app ID to save as `SANITY_STUDIO_APP_ID` for next time. If you open the Studio from a new domain, add it to the CORS settings in Sanity.
 
-- **Landing** - a singleton document containing my name, email, About Me content, landing copy, and slogan. It feeds the homepage, navigation, footer, metadata, and contact details.
-- **Resume** - a singleton document containing the resume page content, contact links, downloadable PDF, education, projects, experience, skills, visible labels, and SEO copy.
-- **Music** - audio snippets with a name and audio file, displayed in creation order. No snippet audio files live in the repository.
-- **Gear Item** - gear entries with a type, optional category, optional image, and sort order. Plugins are grouped by category.
+The schemas and queries are all in `src/sanity`.
 
-Sanity integration code lives in `src/sanity`:
+## Caching
 
-- `env.ts` handles Sanity configuration
-- `client.ts` configures the Sanity client and fallback-aware fetching
-- `content.ts` contains queries and typed content getters
-- `types.ts` defines content shapes
-- `schemaTypes/` contains Studio schemas
-- `structure.ts` defines the Studio structure
+The site uses Next.js Cache Components, so pages don't call GitHub, Spotify, or Sanity on every visit. Each one has its own refresh time:
 
-Sanity reads happen in Server Components through the Sanity CDN and are cached for one hour. No write token is used by the website.
+| Source  | Refreshes after |
+| ------- | --------------- |
+| GitHub  | 5 minutes       |
+| Sanity  | 1 hour          |
+| Spotify | 1 hour          |
+
+After that, the next visit still gets the saved version while a new one loads in the background. So if you publish something in Sanity and don't see it right away, that's why. In dev, GitHub and Sanity refresh after a second.
+
+If Sanity is down, the site uses its default text and tries again after 5 minutes.
 
 ## Deploying
 
-Add the required `.env.local` values to the Vercel project. `SANITY_STUDIO_APP_ID` is only required in environments where `pnpm sanity:deploy` runs.
-
-Before pushing, run:
-
-```bash
-pnpm check  # formatting, lint, types, and unit tests
-pnpm build
-pnpm sanity:validate
-```
+My site runs on Vercel. To put up your own, import your fork there and copy in the variables you filled out in `.env.local`. Leave out `DEV_ORIGIN`, `SANITY_DISABLED`, and `SANITY_STUDIO_APP_ID`, since those are only for working on it locally. If you set `SITE_URL`, make sure it's your real domain and not localhost.
