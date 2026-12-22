@@ -1,5 +1,4 @@
-import { useId } from "react";
-import { motion } from "motion/react";
+import SlidingHighlight from "@/components/common/SlidingHighlight";
 
 interface CategoryFilterProps {
   categories: {
@@ -21,10 +20,6 @@ export default function CategoryFilter({
   onSelect,
   label: groupLabel,
 }: CategoryFilterProps) {
-  // Pages stay mounted when hidden, so filters on two of them would otherwise
-  // trade their sliding highlight.
-  const highlightId = useId();
-
   return (
     <div className="relative -mx-4 md:mx-0">
       {/* Mobile fades indicate horizontal overflow. */}
@@ -52,12 +47,7 @@ export default function CategoryFilter({
               }`}
             >
               {isSelected && (
-                <motion.span
-                  layoutId={highlightId}
-                  aria-hidden="true"
-                  className="absolute -inset-px -z-10 rounded-full bg-brand shadow-[0_0_24px_-6px_rgb(0_255_204/0.7)]"
-                  transition={{ type: "spring", stiffness: 420, damping: 36 }}
-                />
+                <SlidingHighlight className="absolute -inset-px -z-10 rounded-full bg-brand shadow-[0_0_24px_-6px_rgb(0_255_204/0.7)]" />
               )}
               {label}
               {count !== undefined && (
