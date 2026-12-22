@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import Image from "next/image";
 import { X } from "lucide-react";
 import { isAnimatedImage } from "@/lib/utils";
@@ -38,6 +44,13 @@ export default function ImageLightbox({
       dialog.close();
     }
   }, [isOpen]);
+
+  // Navigating away hides the page rather than unmounting it. A modal left open
+  // there would keep the next page inert.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    return () => dialog?.close();
+  }, []);
 
   // Deleted or unresolved asset references come back as null from the deref;
   // the thumbnail still renders, it just is not clickable.

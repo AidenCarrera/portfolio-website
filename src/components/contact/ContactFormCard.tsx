@@ -1,6 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import { AlertCircle, CheckCircle2, Loader2, Send } from "lucide-react";
 import { CONTACT_LIMITS } from "@/lib/contact";
 import { BUTTON_PRIMARY } from "@/lib/styles";
@@ -19,8 +26,11 @@ const multilineFieldClassName = `${fieldBaseClassName} px-4 py-3`;
 
 async function contactAction(
   _prevState: FormState,
-  formData: FormData,
+  // Null clears the previous outcome.
+  formData: FormData | null,
 ): Promise<FormState> {
+  if (!formData) return { status: "idle" };
+
   try {
     const res = await fetch("/api/contact", {
       method: "POST",
@@ -45,13 +55,24 @@ export default function ContactFormCard() {
     status: "idle",
   } as FormState);
   const formRef = useRef<HTMLFormElement>(null);
+  const hasOutcome = useRef(false);
   const [messageLength, setMessageLength] = useState(0);
 
   useEffect(() => {
+    hasOutcome.current = state.status !== "idle";
     if (state.status === "success") {
       formRef.current?.reset();
     }
   }, [state]);
+
+  // Navigating away hides the page rather than unmounting it, so the outcome of
+  // a finished submission is cleared on the way out. An unsent draft is kept.
+  useLayoutEffect(
+    () => () => {
+      if (hasOutcome.current) startTransition(() => formAction(null));
+    },
+    [formAction],
+  );
 
   const nearLimit = messageLength > CONTACT_LIMITS.message * 0.9;
 

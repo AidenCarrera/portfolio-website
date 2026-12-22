@@ -15,9 +15,6 @@ import {
 } from "@/lib/projects";
 import { getProfilePageStructuredData } from "@/lib/structuredData";
 
-// Kept in step with the projects page's revalidate window.
-export const revalidate = 300;
-
 export const metadata: Metadata = {
   alternates: {
     canonical: "/",

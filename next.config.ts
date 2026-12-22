@@ -4,6 +4,10 @@ const devOrigin = process.env.DEV_ORIGIN?.trim();
 
 const nextConfig: NextConfig = {
   ...(devOrigin ? { allowedDevOrigins: [devOrigin] } : {}),
+  cacheComponents: true,
+  // Links keep prefetching whole pages; adopting this needs fallback UI on the
+  // project page first.
+  partialPrefetching: false,
   reactCompiler: true,
   images: {
     remotePatterns: [

@@ -1,3 +1,4 @@
+import { cacheLife } from "next/cache";
 import Link from "next/link";
 import SocialIcons from "@/components/common/SocialIcons";
 import { CONTAINER } from "@/lib/styles";
@@ -6,7 +7,11 @@ interface FooterProps {
   name: string;
 }
 
-export default function Footer({ name }: FooterProps) {
+export default async function Footer({ name }: FooterProps) {
+  // Prerendering rejects an uncached clock read, and the year is one.
+  "use cache";
+  cacheLife({ revalidate: 3600 });
+
   return (
     <footer className="mt-auto border-t border-line">
       <div

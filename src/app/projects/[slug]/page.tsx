@@ -25,10 +25,15 @@ import { formatTagName, getLiveUrl, isAnimatedImage } from "@/lib/utils";
 import type { SanityProject } from "@/sanity/types";
 import type { Metadata } from "next";
 
-export const revalidate = 300;
-
 export async function generateStaticParams() {
   const projects = await getRoutableProjects();
+
+  // Cache Components fails the build on an empty list. Without credentials
+  // there are no projects, so prerender one slug that resolves to notFound().
+  if (projects.length === 0) {
+    return [{ slug: "__placeholder__" }];
+  }
+
   return projects.map((project) => ({ slug: project.slug }));
 }
 
@@ -330,8 +335,11 @@ export default async function ProjectDetailPage({
         )}
 
         {galleryImages.length > 0 && (
-          <section aria-labelledby="gallery-heading" className="mt-20 sm:mt-28">
-            <h2 id="gallery-heading" className="eyebrow text-muted">
+          <section
+            aria-labelledby="project-gallery-heading"
+            className="mt-20 sm:mt-28"
+          >
+            <h2 id="project-gallery-heading" className="eyebrow text-muted">
               Gallery
             </h2>
             {/* Multi-column masonry: images keep their own aspect ratio and the

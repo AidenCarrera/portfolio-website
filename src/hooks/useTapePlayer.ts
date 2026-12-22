@@ -1,4 +1,10 @@
-import { useState, useRef, useEffect, useCallback } from "react";
+import {
+  useState,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+} from "react";
 import type { MusicSnippet } from "@/types";
 
 // Previews are mastered hot, so the slider's full range maps to 75% of the
@@ -25,6 +31,8 @@ export function useTapePlayer(activeSnippet: MusicSnippet | null) {
   useEffect(() => {
     const audio = audioRef.current;
     if (!activeSnippet || !audio) return;
+    // Returning to a hidden page runs this again; the loaded tape keeps its place.
+    if (audio.getAttribute("src") === activeSnippet.audio_url) return;
 
     const wasPlaying = !audio.paused;
 
@@ -45,6 +53,13 @@ export function useTapePlayer(activeSnippet: MusicSnippet | null) {
       audioRef.current.volume = volume * MAX_GAIN;
     }
   }, [volume]);
+
+  // Navigating away hides the page rather than unmounting it, and a hidden
+  // element would play on.
+  useLayoutEffect(() => {
+    const audio = audioRef.current;
+    return () => audio?.pause();
+  }, []);
 
   const togglePlay = async () => {
     const audio = audioRef.current;

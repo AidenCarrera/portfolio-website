@@ -1,4 +1,9 @@
+import { cacheLife } from "next/cache";
 import type { GithubRepo } from "@/types";
+
+// Not 0 in development: that would make every page that reads this dynamic.
+// At 1, a refresh serves the last result and fetches a new one behind it.
+const REVALIDATE_SECONDS = process.env.NODE_ENV === "development" ? 1 : 300;
 
 interface GraphQLRepoNode {
   name: string;
@@ -29,6 +34,9 @@ export function getGitHubProfileUrl(): string | null {
 }
 
 export async function getGithubRepos(): Promise<GithubRepo[]> {
+  "use cache";
+  cacheLife({ revalidate: REVALIDATE_SECONDS });
+
   const token = process.env.GITHUB_PAT?.trim();
   const username = process.env.GITHUB_USERNAME?.trim();
 
@@ -87,7 +95,6 @@ export async function getGithubRepos(): Promise<GithubRepo[]> {
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ query, variables: { username } }),
-      next: { revalidate: process.env.NODE_ENV === "development" ? 0 : 300 },
     });
 
     if (!res.ok) {
