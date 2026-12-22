@@ -58,12 +58,9 @@ export default function Hero({ headline, slogan, availability }: HeroProps) {
 
           <h1 className="mt-7 text-display text-white sm:mt-9">
             {lines.map((line, index) => (
-              <span
-                key={index}
-                className="mb-[-0.1em] block overflow-hidden pb-[0.1em]"
-              >
+              <span key={index} className="mb-[-0.15em] block overflow-hidden">
                 <span
-                  className={`block animate-rise ${
+                  className={`block animate-rise pb-[0.15em] ${
                     index < lines.length - 1
                       ? "bg-linear-to-br from-[#8affea] via-brand to-brand-dark bg-clip-text text-transparent"
                       : ""

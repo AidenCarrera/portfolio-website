@@ -30,6 +30,7 @@ export default function GearCard({ item, layout }: GearCardProps) {
           <CmsImage
             image={item.image}
             fill
+            frameRatio={1}
             sizes={SIZES[layout]}
             className="object-cover transition-transform duration-700 ease-out-expo group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
           />

@@ -48,7 +48,7 @@ export default async function About() {
         {/* On wide screens the portrait stretches to the height of the first
             three paragraphs, and the rest run full width beneath it. Stacked,
             the order reads heading, portrait, story. */}
-        <div className="mt-10 grid gap-10 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-16 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="mt-10 grid gap-10 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-12 xl:grid-cols-[minmax(0,1fr)_28rem]">
           <Reveal
             delay={0.1}
             className="mx-auto w-full max-w-88 sm:max-w-104 lg:order-last lg:max-w-none"
@@ -57,7 +57,9 @@ export default async function About() {
               portrait={about.portrait}
               name={name}
               className="aspect-5/7 w-full lg:aspect-auto lg:h-full lg:min-h-96"
-              sizes="(min-width: 1280px) 24rem, (min-width: 1024px) 22rem, (min-width: 640px) 26rem, 22rem"
+              // Wider than the column: the photo covers a frame taller than
+              // itself, so its sides are drawn past the edges.
+              sizes="(min-width: 1280px) 36rem, (min-width: 1024px) 45rem, (min-width: 640px) 30rem, 25rem"
               preload
             />
           </Reveal>
