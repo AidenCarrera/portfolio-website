@@ -12,38 +12,27 @@ const client = isSanityEnabled
     })
   : null;
 
-// Not 0 in development: that would make every page that reads this dynamic.
-// At 1, a refresh serves the last result and fetches a new one behind it.
-const REVALIDATE_SECONDS = process.env.NODE_ENV === "development" ? 1 : 3600;
-// A cached fallback is retried sooner, so a brief outage does not linger.
-const FALLBACK_REVALIDATE_SECONDS = 300;
-
 if (!client && process.env.NODE_ENV === "development") {
   console.warn(
     "Sanity is not configured; the site is running on its in-repo defaults.",
   );
 }
 
-// Every failure resolves to the caller's fallback so missing or unreachable
-// CMS content degrades the page instead of breaking it.
+/**
+ * Runs a query, or resolves to null when Sanity is not set up.
+ *
+ * A failed request throws on purpose. Returning a fallback would cache it like
+ * any other result; an error is never cached, and Next.js keeps serving the
+ * last good page while it retries.
+ */
 export async function sanityFetch<Result>(
   query: string,
-  fallback: Result,
   params: QueryParams = {},
-): Promise<Result> {
+): Promise<Result | null> {
   "use cache";
-  cacheLife({ revalidate: REVALIDATE_SECONDS });
+  // Not the "hours" profile: it also expires pages after a day, and an expired
+  // page has no last good version to serve.
+  cacheLife({ revalidate: 3600 });
 
-  if (!client) {
-    return fallback;
-  }
-
-  try {
-    return await client.fetch<Result>(query, params);
-  } catch (error) {
-    console.error("Sanity request failed; using fallback content:", error);
-    // The shortest lifetime set during a call is the one that applies.
-    cacheLife({ revalidate: FALLBACK_REVALIDATE_SECONDS });
-    return fallback;
-  }
+  return client ? client.fetch<Result>(query, params) : null;
 }

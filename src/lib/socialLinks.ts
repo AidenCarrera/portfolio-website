@@ -1,60 +1,63 @@
 import { FaLinkedin } from "react-icons/fa6";
 import { SiGithub, SiInstagram, SiSpotify, SiYoutube } from "react-icons/si";
 import type { IconType } from "react-icons";
-import { getGitHubProfileUrl } from "@/lib/github";
 
 interface SocialLink {
-  icon: IconType;
-  url: string;
   label: string;
+  /** Empty when its environment variable is unset, which drops the link. */
+  url: string;
+  icon: IconType;
   color: string;
-  /** The same hue for when an enclosing `group` is hovered, spelled out so
+  /** The same color for when an enclosing `group` is hovered, spelled out so
    *  Tailwind generates it. */
   groupColor: string;
 }
 
+const githubUsername = process.env.GITHUB_USERNAME?.trim();
 const spotifyArtistId = process.env.SPOTIFY_ARTIST_ID?.trim();
 
-const configuredSocialLinks: Array<SocialLink | null> = [
+const allLinks: SocialLink[] = [
   {
-    icon: SiGithub,
-    url: getGitHubProfileUrl() ?? "",
     label: "GitHub",
+    url: githubUsername ? `https://github.com/${githubUsername}` : "",
+    icon: SiGithub,
     color: "hover:text-purple-400",
     groupColor: "group-hover:text-purple-400",
   },
   {
-    icon: FaLinkedin,
-    url: process.env.LINKEDIN_URL?.trim() ?? "",
     label: "LinkedIn",
+    url: process.env.LINKEDIN_URL?.trim() ?? "",
+    icon: FaLinkedin,
     color: "hover:text-blue-400",
     groupColor: "group-hover:text-blue-400",
   },
   {
-    icon: SiSpotify,
-    url: spotifyArtistId
-      ? `https://open.spotify.com/artist/${encodeURIComponent(spotifyArtistId)}`
-      : "",
     label: "Spotify",
+    url: spotifyArtistId
+      ? `https://open.spotify.com/artist/${spotifyArtistId}`
+      : "",
+    icon: SiSpotify,
     color: "hover:text-green-400",
     groupColor: "group-hover:text-green-400",
   },
   {
-    icon: SiInstagram,
-    url: process.env.INSTAGRAM_URL?.trim() ?? "",
     label: "Instagram",
+    url: process.env.INSTAGRAM_URL?.trim() ?? "",
+    icon: SiInstagram,
     color: "hover:text-pink-400",
     groupColor: "group-hover:text-pink-400",
   },
   {
-    icon: SiYoutube,
-    url: process.env.YOUTUBE_URL?.trim() ?? "",
     label: "YouTube",
+    url: process.env.YOUTUBE_URL?.trim() ?? "",
+    icon: SiYoutube,
     color: "hover:text-red-400",
     groupColor: "group-hover:text-red-400",
   },
 ];
 
-export const socialLinks = configuredSocialLinks.filter(
-  (link): link is SocialLink => Boolean(link?.url),
+export const socialLinks = allLinks.filter((link) => link.url);
+export const githubLink = socialLinks.find((link) => link.label === "GitHub");
+export const linkedInLink = socialLinks.find(
+  (link) => link.label === "LinkedIn",
 );

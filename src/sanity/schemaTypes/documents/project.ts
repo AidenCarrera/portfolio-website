@@ -1,5 +1,5 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
-import { imageFields, imageWithAlt } from "@/sanity/schemaTypes/fields";
+import { altField, captionField } from "@/sanity/schemaTypes/fields";
 
 export const project = defineType({
   name: "project",
@@ -91,12 +91,17 @@ export const project = defineType({
         layout: "radio",
       },
     }),
-    imageWithAlt({
+    defineField({
       name: "heroImage",
       title: "Hero image",
+      type: "image",
       description:
         "Optional primary media for the project detail page, also used as the preview on the Projects card. Upload a still image or an animated GIF; GIFs keep playing on both. Cards without a hero image fall back to a placeholder. Alternative text is required when media is added.",
-      options: { accept: "image/gif,image/png,image/jpeg,image/webp" },
+      options: {
+        hotspot: true,
+        accept: "image/gif,image/png,image/jpeg,image/webp",
+      },
+      fields: [altField, captionField],
     }),
     defineField({
       name: "highlights",
@@ -124,7 +129,7 @@ export const project = defineType({
         defineArrayMember({
           type: "image",
           options: { hotspot: true },
-          fields: imageFields(),
+          fields: [altField, captionField],
         }),
       ],
     }),

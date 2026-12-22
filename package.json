@@ -7,7 +7,6 @@
   },
   "scripts": {
     "dev": "next dev",
-    "dev:mobile": "next dev --hostname 0.0.0.0",
     "build": "next build",
     "start": "next start",
     "lint": "oxlint",
@@ -16,6 +15,7 @@
     "sanity:build": "sanity build",
     "sanity:deploy": "sanity deploy",
     "sanity:validate": "sanity schema validate",
+    "sanity:typegen": "sanity schema extract --enforce-required-fields --force --path .sanity/schema.json && sanity typegen generate",
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

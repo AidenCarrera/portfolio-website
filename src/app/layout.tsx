@@ -1,102 +1,47 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import "./globals.css";
-import Navigation from "@/components/common/Navigation";
-import Footer from "@/components/common/Footer";
-import ScrollToTop from "@/components/common/ScrollToTop";
-import MotionProvider from "@/components/common/MotionProvider";
-import SocialIcons from "@/components/common/SocialIcons";
-import { Analytics } from "@vercel/analytics/react";
+import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { SITE_URL } from "@/lib/siteUrl";
+import Footer from "@/components/common/Footer";
 import JsonLd from "@/components/common/JsonLd";
-import { getGlobalStructuredData } from "@/lib/structuredData";
+import MotionProvider from "@/components/common/MotionProvider";
+import Navigation from "@/components/common/Navigation";
+import SocialIcons from "@/components/common/SocialIcons";
 import { getWebsiteProfile, SEO_KEYWORDS } from "@/lib/profile";
+import { SITE_URL } from "@/lib/siteUrl";
+import { getGlobalStructuredData } from "@/lib/structuredData";
+import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-  display: "swap",
-});
-
+const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
-  display: "swap",
 });
 
+export const viewport: Viewport = { themeColor: "#060a11" };
+
 export async function generateMetadata(): Promise<Metadata> {
-  const profile = await getWebsiteProfile();
-  const portfolioName = `${profile.name} Portfolio`;
+  const { name, sloganText } = await getWebsiteProfile();
+  const title = `${name} Portfolio`;
 
   return {
     metadataBase: new URL(SITE_URL),
-    title: {
-      default: portfolioName,
-      template: `%s | ${portfolioName}`,
-    },
-    description: profile.sloganText,
-    alternates: {
-      canonical: "/",
-    },
-    keywords: [profile.name, portfolioName, ...SEO_KEYWORDS],
-    authors: [{ name: profile.name }],
-    creator: profile.name,
+    title: { default: title, template: `%s | ${title}` },
+    description: sloganText,
+    keywords: [name, title, ...SEO_KEYWORDS],
+    authors: [{ name }],
+    creator: name,
     openGraph: {
-      title: portfolioName,
-      description: profile.sloganText,
-      url: SITE_URL,
-      siteName: portfolioName,
-      locale: "en_US",
       type: "website",
-      images: [
-        {
-          url: "/og-image.png",
-          width: 1200,
-          height: 630,
-          alt: portfolioName,
-        },
-      ],
-    },
-    icons: {
-      icon: [
-        {
-          url: "/favicon.ico",
-          sizes: "any",
-        },
-        {
-          url: "/favicon.svg",
-          type: "image/svg+xml",
-        },
-      ],
-      apple: [
-        {
-          url: "/apple-touch-icon.png",
-          type: "image/png",
-          sizes: "180x180",
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: portfolioName,
-      description: profile.sloganText,
-      images: ["/og-image.png"],
+      locale: "en_US",
+      siteName: title,
+      title,
+      description: sloganText,
     },
   };
 }
 
-export const viewport = {
-  themeColor: "#060a11",
-  width: "device-width",
-  initialScale: 1,
-};
-
-export default async function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
   const profile = await getWebsiteProfile();
 
   return (
@@ -113,7 +58,6 @@ export default async function RootLayout({
         className="flex min-h-screen flex-col antialiased"
       >
         <JsonLd data={getGlobalStructuredData(profile)} />
-        <ScrollToTop />
         <a
           href="#main-content"
           className="sr-only rounded-full bg-brand px-5 py-2.5 font-semibold text-ink-950 shadow-lg focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-100"

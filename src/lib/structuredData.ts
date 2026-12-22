@@ -1,11 +1,9 @@
-import { socialLinks } from "@/lib/socialLinks";
+import { JOB_TITLE, type WebsiteProfile } from "@/lib/profile";
 import { SITE_URL } from "@/lib/siteUrl";
-import { splitParagraphs } from "@/lib/about";
-import { JOB_TITLE } from "@/lib/profile";
-import type { AboutPageContent, WebsiteProfile } from "@/lib/profile";
+import { socialLinks } from "@/lib/socialLinks";
 
-const personId = `${SITE_URL}/#person`;
-const websiteId = `${SITE_URL}/#website`;
+const person = { "@id": `${SITE_URL}/#person` };
+const website = { "@id": `${SITE_URL}/#website` };
 
 export function getGlobalStructuredData(profile: WebsiteProfile) {
   return {
@@ -13,9 +11,9 @@ export function getGlobalStructuredData(profile: WebsiteProfile) {
     "@graph": [
       {
         "@type": "Person",
-        "@id": personId,
+        ...person,
         name: profile.name,
-        ...(profile.email ? { email: profile.email } : {}),
+        email: profile.email ?? undefined,
         url: SITE_URL,
         image: `${SITE_URL}/developer-logo.svg`,
         jobTitle: JOB_TITLE,
@@ -24,38 +22,14 @@ export function getGlobalStructuredData(profile: WebsiteProfile) {
       },
       {
         "@type": "WebSite",
-        "@id": websiteId,
+        ...website,
         url: SITE_URL,
         name: `${profile.name} Portfolio`,
         description: profile.sloganText,
         inLanguage: "en-US",
-        creator: {
-          "@id": personId,
-        },
+        creator: person,
       },
     ],
-  };
-}
-
-export function getAboutPageStructuredData(
-  about: AboutPageContent,
-  profile: WebsiteProfile,
-) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "AboutPage",
-    "@id": `${SITE_URL}/about#about-page`,
-    url: `${SITE_URL}/about`,
-    name: `About | ${profile.name}`,
-    description:
-      about.seoDescription?.trim() || splitParagraphs(about.intro)[0],
-    inLanguage: "en-US",
-    isPartOf: {
-      "@id": websiteId,
-    },
-    mainEntity: {
-      "@id": personId,
-    },
   };
 }
 
@@ -68,11 +42,21 @@ export function getProfilePageStructuredData(profile: WebsiteProfile) {
     name: `${profile.name} Portfolio`,
     description: profile.sloganText,
     inLanguage: "en-US",
-    isPartOf: {
-      "@id": websiteId,
-    },
-    mainEntity: {
-      "@id": personId,
-    },
+    isPartOf: website,
+    mainEntity: person,
+  };
+}
+
+export function getAboutPageStructuredData(name: string, description: string) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    "@id": `${SITE_URL}/about#about-page`,
+    url: `${SITE_URL}/about`,
+    name: `About | ${name}`,
+    description,
+    inLanguage: "en-US",
+    isPartOf: website,
+    mainEntity: person,
   };
 }

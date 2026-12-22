@@ -35,8 +35,11 @@ jobs:
       - name: Check formatting, lint, types, and unit tests
         run: pnpm check
 
-      - name: Validate Sanity schema
-        run: pnpm sanity:validate
+      - name: Validate Sanity schema and check that its types are current
+        run: |
+          pnpm sanity:validate
+          pnpm sanity:typegen
+          git diff --exit-code src/sanity/sanity.types.ts
         env:
           SANITY_STUDIO_PROJECT_ID: placeholder
           SANITY_STUDIO_DATASET: placeholder

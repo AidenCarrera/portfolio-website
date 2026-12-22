@@ -82,11 +82,9 @@ export default function CassetteVisual({
   const isDeck = variant === "deck";
   // Shelf tapes turn on hover. The deck's reels run one endless animation
   // that is only ever paused, so they stop where they are and pick up from
-  // the same angle, whatever the audio does underneath: a tape swap included.
+  // the same angle, even across a tape swap.
   const reelSpin = isDeck
-    ? `animate-[spin_1s_linear_infinite] motion-reduce:animate-none ${
-        playing ? "" : "[animation-play-state:paused]"
-      }`
+    ? `animate-spin ${playing ? "" : "[animation-play-state:paused]"}`
     : "group-hover:animate-[spin_2.4s_linear_infinite] motion-reduce:group-hover:animate-none";
 
   return (
@@ -128,7 +126,7 @@ export default function CassetteVisual({
         </div>
 
         {/* Moulded sheen on the plastic. */}
-        <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-white/[0.04] via-transparent to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-linear-to-br from-white/4 via-transparent to-transparent" />
       </div>
     </div>
   );

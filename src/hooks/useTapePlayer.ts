@@ -1,52 +1,53 @@
 import {
-  useState,
-  useRef,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
-  useCallback,
+  useRef,
+  useState,
 } from "react";
-import type { MusicSnippet } from "@/types";
 
 // Previews are mastered hot, so the slider's full range maps to 75% of the
 // element's gain to keep playback from being jarring.
 const MAX_GAIN = 0.75;
 
-export function useTapePlayer(activeSnippet: MusicSnippet | null) {
+/** Playback state and controls for the <audio> element given `audioProps`. */
+export function useTapePlayer(audioUrl: string) {
+  const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.8);
 
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  // Read back from the element rather than assumed, because load() pauses
+  // without firing "pause" and a rejected play() fires nothing at all.
+  const syncPlayState = () => {
+    setIsPlaying(audioRef.current?.paused === false);
+  };
 
-  // The element is the source of truth for whether the tape is rolling. It is
-  // read back rather than assumed, because load() pauses without firing
-  // "pause" and a rejected play() fires nothing at all.
-  const syncPlayState = useCallback(() => {
-    setIsPlaying(audioRef.current ? !audioRef.current.paused : false);
-  }, []);
+  const play = async () => {
+    try {
+      await audioRef.current?.play();
+    } catch (error) {
+      console.error("Unable to start audio playback:", error);
+      syncPlayState();
+    }
+  };
+  const keepRolling = useEffectEvent(play);
 
-  // load() pauses the element and resets the clock, so playback state comes
-  // back through its events. Volume stays on the element across tape changes.
   useEffect(() => {
     const audio = audioRef.current;
-    if (!activeSnippet || !audio) return;
-    // Returning to a hidden page runs this again; the loaded tape keeps its place.
-    if (audio.getAttribute("src") === activeSnippet.audio_url) return;
+    // Returning to a hidden page runs this again; a loaded tape keeps its place.
+    if (!audio || audio.getAttribute("src") === audioUrl) {
+      return;
+    }
 
     const wasPlaying = !audio.paused;
-
-    audio.src = activeSnippet.audio_url;
+    audio.src = audioUrl;
     audio.load();
-
-    // Keep the deck rolling when swapping tapes mid-playback.
     if (wasPlaying) {
-      audio.play().catch((error) => {
-        console.error("Unable to start audio playback:", error);
-        syncPlayState();
-      });
+      keepRolling();
     }
-  }, [activeSnippet, syncPlayState]);
+  }, [audioUrl]);
 
   useEffect(() => {
     if (audioRef.current) {
@@ -61,47 +62,24 @@ export function useTapePlayer(activeSnippet: MusicSnippet | null) {
     return () => audio?.pause();
   }, []);
 
-  const togglePlay = async () => {
-    const audio = audioRef.current;
-    if (!activeSnippet || !audio) return;
-
-    if (!audio.paused) {
-      audio.pause();
-      return;
+  const togglePlay = () => {
+    if (audioRef.current?.paused) {
+      play();
+    } else {
+      audioRef.current?.pause();
     }
+  };
 
-    try {
-      await audio.play();
-    } catch (error) {
-      console.error("Unable to start audio playback:", error);
-      syncPlayState();
+  const seek = (time: number) => {
+    setCurrentTime(time);
+    if (audioRef.current) {
+      audioRef.current.currentTime = time;
     }
   };
 
   const stop = () => {
-    const audio = audioRef.current;
-    if (!audio) return;
-    audio.pause();
-    audio.currentTime = 0;
-  };
-
-  const seek = (newTime: number) => {
-    setCurrentTime(newTime);
-    if (audioRef.current) {
-      audioRef.current.currentTime = newTime;
-    }
-  };
-
-  const handleTimeUpdate = () => {
-    if (audioRef.current) {
-      setCurrentTime(audioRef.current.currentTime);
-    }
-  };
-
-  const handleLoadedMetadata = () => {
-    if (audioRef.current) {
-      setDuration(audioRef.current.duration);
-    }
+    audioRef.current?.pause();
+    seek(0);
   };
 
   return {
@@ -110,12 +88,18 @@ export function useTapePlayer(activeSnippet: MusicSnippet | null) {
     duration,
     volume,
     setVolume,
-    audioRef,
     togglePlay,
-    stop,
     seek,
-    handleTimeUpdate,
-    handleLoadedMetadata,
-    syncPlayState,
+    stop,
+    audioProps: {
+      ref: audioRef,
+      onTimeUpdate: (event: React.SyntheticEvent<HTMLAudioElement>) =>
+        setCurrentTime(event.currentTarget.currentTime),
+      onLoadedMetadata: (event: React.SyntheticEvent<HTMLAudioElement>) =>
+        setDuration(event.currentTarget.duration),
+      onPlay: syncPlayState,
+      onPause: syncPlayState,
+      onEnded: syncPlayState,
+    },
   };
 }

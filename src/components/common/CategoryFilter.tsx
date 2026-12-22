@@ -1,21 +1,16 @@
-"use client";
-
 import { useId } from "react";
 import { motion } from "motion/react";
 
-export interface CategoryOption {
-  /** Stable key compared against `selected` and reported to `onSelect`. */
-  value: string;
-  /** Display text, already formatted by the caller. */
-  label: string;
-  /** How many items the option matches, shown beside the label. */
-  count?: number;
-}
-
 interface CategoryFilterProps {
-  categories: CategoryOption[];
+  categories: {
+    value: string;
+    label: string;
+    /** How many items the option matches, shown beside the label. */
+    count?: number;
+  }[];
+  /** The `value` of the chosen category. */
   selected: string;
-  onSelect: (category: string) => void;
+  onSelect: (value: string) => void;
   /** Names the group for assistive tech, e.g. "Filter projects by topic". */
   label: string;
 }
@@ -24,11 +19,11 @@ export default function CategoryFilter({
   categories,
   selected,
   onSelect,
-  label,
+  label: groupLabel,
 }: CategoryFilterProps) {
-  // Namespaces the sliding highlight, so two filters on one page never trade
-  // highlights with each other.
-  const id = useId();
+  // Pages stay mounted when hidden, so filters on two of them would otherwise
+  // trade their sliding highlight.
+  const highlightId = useId();
 
   return (
     <div className="relative -mx-4 md:mx-0">
@@ -38,10 +33,10 @@ export default function CategoryFilter({
 
       <div
         role="group"
-        aria-label={label}
+        aria-label={groupLabel}
         className="scrollbar-none flex snap-x gap-2 overflow-x-auto px-4 py-1 md:flex-wrap md:overflow-visible md:px-0"
       >
-        {categories.map(({ value, label: optionLabel, count }) => {
+        {categories.map(({ value, label, count }) => {
           const isSelected = selected === value;
 
           return (
@@ -58,13 +53,13 @@ export default function CategoryFilter({
             >
               {isSelected && (
                 <motion.span
-                  layoutId={`${id}-selected`}
+                  layoutId={highlightId}
                   aria-hidden="true"
                   className="absolute -inset-px -z-10 rounded-full bg-brand shadow-[0_0_24px_-6px_rgb(0_255_204/0.7)]"
                   transition={{ type: "spring", stiffness: 420, damping: 36 }}
                 />
               )}
-              {optionLabel}
+              {label}
               {count !== undefined && (
                 <span
                   className={`ml-1.5 font-mono text-[0.6875rem] ${

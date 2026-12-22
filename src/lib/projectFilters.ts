@@ -1,73 +1,49 @@
-import type { PortfolioProject } from "@/lib/projects";
-import { formatTagName, normalizeTag } from "@/lib/utils";
+import type { Project } from "@/lib/projects";
+import { formatTagName, normalizeTag } from "@/lib/tags";
 
 export type SortOption = "featured" | "newest" | "name";
 
 export const ALL_CATEGORIES = "all";
 
-/** One filter option per distinct topic, alphabetical, with "All" leading. */
+/** One filter option per distinct tag, alphabetical, with "All" leading. */
 export function getProjectCategories(
-  projects: PortfolioProject[],
+  projects: Project[],
 ): { value: string; label: string }[] {
-  // Preserve topic casing for display; use the normalized form only for matching.
-  // If spellings differ, prefer the capitalized version (e.g. "GraphQL").
-  const topicByCategory = new Map<string, string>();
-  for (const project of projects) {
-    for (const topic of project.presentation.tags) {
-      const category = normalizeTag(topic);
-      if (!category) {
-        continue;
-      }
-
-      const current = topicByCategory.get(category);
-      const addsCasing =
-        current === current?.toLowerCase() && topic !== topic.toLowerCase();
-
-      if (current === undefined || addsCasing) {
-        topicByCategory.set(category, topic);
-      }
+  const labels = new Map<string, string>();
+  for (const tag of projects.flatMap((project) => project.tags)) {
+    const value = normalizeTag(tag);
+    // Where spellings differ, one with capitals ("GraphQL") beats "graphql".
+    if (!labels.has(value) || tag !== tag.toLowerCase()) {
+      labels.set(value, formatTagName(tag));
     }
   }
 
   return [
     { value: ALL_CATEGORIES, label: "All" },
-    ...Array.from(topicByCategory, ([value, topic]) => ({
-      value,
-      label: formatTagName(topic),
-    })).sort((a, b) => a.label.localeCompare(b.label)),
+    ...Array.from(labels, ([value, label]) => ({ value, label })).sort((a, b) =>
+      a.label.localeCompare(b.label),
+    ),
   ];
 }
 
+/** Expects projects in display order, which is what "featured" keeps. */
 export function filterAndSortProjects(
-  projects: PortfolioProject[],
+  projects: Project[],
   category: string,
   sortBy: SortOption,
-): PortfolioProject[] {
-  const filteredProjects =
-    category === ALL_CATEGORIES
-      ? projects
-      : projects.filter((project) =>
-          project.presentation.tags
-            .map((topic) => normalizeTag(topic))
-            .includes(category),
-        );
+): Project[] {
+  const matching = projects.filter(
+    (project) =>
+      category === ALL_CATEGORIES ||
+      project.tags.some((tag) => normalizeTag(tag) === category),
+  );
 
-  return [...filteredProjects].sort((a, b) => {
-    if (sortBy === "featured") {
-      if (a.presentation.featured !== b.presentation.featured) {
-        return a.presentation.featured ? -1 : 1;
-      }
-      if (a.presentation.displayOrder !== b.presentation.displayOrder) {
-        return a.presentation.displayOrder - b.presentation.displayOrder;
-      }
-      return a.presentation.repoName.localeCompare(b.presentation.repoName);
-    }
-    if (sortBy === "newest") {
-      return (
-        new Date(b.github.createdAt).getTime() -
-        new Date(a.github.createdAt).getTime()
-      );
-    }
-    return a.presentation.repoName.localeCompare(b.presentation.repoName);
-  });
+  switch (sortBy) {
+    case "featured":
+      return matching;
+    case "newest":
+      return matching.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    case "name":
+      return matching.sort((a, b) => a.name.localeCompare(b.name));
+  }
 }

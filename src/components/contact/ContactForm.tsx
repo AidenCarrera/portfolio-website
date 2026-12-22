@@ -3,97 +3,87 @@
 import {
   startTransition,
   useActionState,
-  useEffect,
+  useEffectEvent,
   useLayoutEffect,
-  useRef,
   useState,
 } from "react";
 import { AlertCircle, CheckCircle2, Loader2, Send } from "lucide-react";
 import { CONTACT_LIMITS } from "@/lib/contact";
 import { BUTTON_PRIMARY } from "@/lib/styles";
 
+type Fields = Record<"name" | "email" | "message", string>;
+
 interface FormState {
-  status: "idle" | "success" | "error";
+  status: "idle" | "sent" | "failed";
+  /** A message that failed to send. React empties the form after every send,
+   *  failed ones included, so the fields are refilled from here. */
+  unsent?: Fields;
 }
 
-const labelClassName = "eyebrow block text-slate-400";
-// Inputs are always :focus-visible when focused, so they get their own ring:
-// a brand border plus a soft halo, in place of the site-wide outline.
-const fieldBaseClassName =
-  "mt-2.5 w-full rounded-xl border border-line-strong bg-ink-900/70 text-white placeholder-slate-600 transition-[border-color,background-color,box-shadow] duration-200 hover:border-slate-500/40 focus:border-brand/70 focus:bg-ink-900 focus:shadow-[0_0_0_4px_rgb(0_255_204/0.12)] focus:outline-none";
-const singleLineFieldClassName = `${fieldBaseClassName} h-12 px-4`;
-const multilineFieldClassName = `${fieldBaseClassName} px-4 py-3`;
-
-async function contactAction(
-  _prevState: FormState,
-  // Null clears the previous outcome.
+/** Sends the form, or with null, clears the status of the last send. */
+async function sendMessage(
+  previous: FormState,
   formData: FormData | null,
 ): Promise<FormState> {
-  if (!formData) return { status: "idle" };
+  if (!formData) {
+    return { ...previous, status: "idle" };
+  }
 
+  const fields = Object.fromEntries(formData) as Fields;
   try {
-    const res = await fetch("/api/contact", {
+    const response = await fetch("/api/contact", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: (formData.get("name") as string)?.trim(),
-        email: (formData.get("email") as string)?.trim(),
-        message: (formData.get("message") as string)?.trim(),
-      }),
+      body: JSON.stringify(fields),
     });
-
-    if (!res.ok) return { status: "error" };
-    return { status: "success" };
-  } catch (err) {
-    console.error(err);
-    return { status: "error" };
+    if (response.ok) {
+      return { status: "sent" };
+    }
+  } catch (error) {
+    console.error("Unable to reach the contact API:", error);
   }
+  return { status: "failed", unsent: fields };
 }
 
-export default function ContactFormCard() {
-  const [state, formAction, isPending] = useActionState(contactAction, {
-    status: "idle",
-  } as FormState);
-  const formRef = useRef<HTMLFormElement>(null);
-  const hasOutcome = useRef(false);
-  const [messageLength, setMessageLength] = useState(0);
+const LABEL = "eyebrow block text-slate-400";
+// Inputs are always :focus-visible when focused, so they get their own ring:
+// a brand border plus a soft halo, in place of the site-wide outline.
+const FIELD =
+  "mt-2.5 w-full rounded-xl border border-line-strong bg-ink-900/70 text-white placeholder-slate-600 transition-[border-color,background-color,box-shadow] duration-200 hover:border-slate-500/40 focus:border-brand/70 focus:bg-ink-900 focus:shadow-[0_0_0_4px_rgb(0_255_204/0.12)] focus:outline-none";
 
-  useEffect(() => {
-    hasOutcome.current = state.status !== "idle";
-    if (state.status === "success") {
-      formRef.current?.reset();
-    }
-  }, [state]);
-
-  // Navigating away hides the page rather than unmounting it, so the outcome of
-  // a finished submission is cleared on the way out. An unsent draft is kept.
-  useLayoutEffect(
-    () => () => {
-      if (hasOutcome.current) startTransition(() => formAction(null));
-    },
-    [formAction],
+export default function ContactForm() {
+  const [{ status, unsent }, formAction, isPending] = useActionState(
+    sendMessage,
+    { status: "idle" },
   );
-
+  const [messageLength, setMessageLength] = useState(0);
   const nearLimit = messageLength > CONTACT_LIMITS.message * 0.9;
 
+  // Navigating away hides this page rather than unmounting it, so a finished
+  // send is cleared on the way out. An unsent draft is kept.
+  const clearStatus = useEffectEvent(() => {
+    if (status !== "idle") {
+      startTransition(() => formAction(null));
+    }
+  });
+  useLayoutEffect(() => () => clearStatus(), []);
+
   return (
-    <div className="relative panel rounded-[1.5rem] p-6 sm:p-8">
+    <div className="panel rounded-3xl p-6 sm:p-8">
       <h2 className="text-2xl font-semibold tracking-[-0.03em] text-white">
         Contact Form
       </h2>
       <p className="mt-2 text-slate-400">Messages land straight in my inbox.</p>
 
       <form
-        ref={formRef}
         action={formAction}
-        // A reset clears the fields but fires no input event, so the counter
-        // is zeroed here rather than left showing the sent message's length.
-        onReset={() => setMessageLength(0)}
+        // React's reset fires no input event, so the counter follows it here.
+        onReset={() => setMessageLength(unsent?.message.length ?? 0)}
         className="mt-8 space-y-5"
       >
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
-            <label htmlFor="name" className={labelClassName}>
+            <label htmlFor="name" className={LABEL}>
               Name
             </label>
             <input
@@ -103,13 +93,14 @@ export default function ContactFormCard() {
               required
               autoComplete="name"
               maxLength={CONTACT_LIMITS.name}
-              className={singleLineFieldClassName}
+              defaultValue={unsent?.name}
+              className={`${FIELD} h-12 px-4`}
               placeholder="Your name"
             />
           </div>
 
           <div>
-            <label htmlFor="email" className={labelClassName}>
+            <label htmlFor="email" className={LABEL}>
               Email
             </label>
             <input
@@ -119,7 +110,8 @@ export default function ContactFormCard() {
               required
               autoComplete="email"
               maxLength={CONTACT_LIMITS.email}
-              className={singleLineFieldClassName}
+              defaultValue={unsent?.email}
+              className={`${FIELD} h-12 px-4`}
               placeholder="your.email@example.com"
             />
           </div>
@@ -127,7 +119,7 @@ export default function ContactFormCard() {
 
         <div>
           <div className="flex items-baseline justify-between gap-4">
-            <label htmlFor="message" className={labelClassName}>
+            <label htmlFor="message" className={LABEL}>
               Message
             </label>
             <span
@@ -146,10 +138,9 @@ export default function ContactFormCard() {
             maxLength={CONTACT_LIMITS.message}
             rows={6}
             aria-describedby="message-count"
-            onChange={(event) =>
-              setMessageLength(event.currentTarget.value.length)
-            }
-            className={`${multilineFieldClassName} resize-none`}
+            defaultValue={unsent?.message}
+            onChange={(event) => setMessageLength(event.target.value.length)}
+            className={`${FIELD} resize-none px-4 py-3`}
             placeholder="Tell me about your project or idea..."
           />
         </div>
@@ -178,8 +169,8 @@ export default function ContactFormCard() {
 
         {/* One live region for both outcomes, so either is announced. */}
         <div role="status">
-          {state.status === "success" && (
-            <p className="flex items-start gap-3 rounded-xl border border-emerald-400/30 bg-emerald-400/[0.08] p-4 text-sm text-emerald-300">
+          {status === "sent" && (
+            <p className="flex items-start gap-3 rounded-xl border border-emerald-400/30 bg-emerald-400/8 p-4 text-sm text-emerald-300">
               <CheckCircle2
                 size={18}
                 aria-hidden="true"
@@ -188,9 +179,8 @@ export default function ContactFormCard() {
               Thanks for reaching out! I&apos;ll get back to you soon.
             </p>
           )}
-
-          {state.status === "error" && (
-            <p className="flex items-start gap-3 rounded-xl border border-rose-400/30 bg-rose-400/[0.08] p-4 text-sm text-rose-300">
+          {status === "failed" && (
+            <p className="flex items-start gap-3 rounded-xl border border-rose-400/30 bg-rose-400/8 p-4 text-sm text-rose-300">
               <AlertCircle
                 size={18}
                 aria-hidden="true"

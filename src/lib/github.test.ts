@@ -8,6 +8,7 @@ const fetchMock = vi.fn<typeof fetch>();
 function node(owner: string, name: string, overrides = {}) {
   return {
     name,
+    nameWithOwner: `${owner}/${name}`,
     description: null,
     url: `https://github.com/${owner}/${name}`,
     homepageUrl: "",
@@ -96,6 +97,19 @@ describe("getGithubRepos", () => {
   });
 
   it.each([
+    ["", null],
+    ["https://app.dev", "https://app.dev"],
+    ["app.dev", "https://app.dev"],
+    ["httpbin.org", "https://httpbin.org"],
+  ])("turns the homepage %j into the live URL %j", async (homepageUrl, url) => {
+    respondWith([node("me", "app", { homepageUrl })]);
+
+    const [repo] = await getGithubRepos();
+
+    expect(repo.liveUrl).toBe(url);
+  });
+
+  it.each([
     ["an HTTP error", () => new Response(null, { status: 502 })],
     [
       "GraphQL errors alongside partial data",
@@ -112,10 +126,16 @@ describe("getGithubRepos", () => {
     ],
     ["an unknown user", () => Response.json({ data: { user: null } })],
     ["a non-JSON body", () => new Response("<html>")],
-  ])("returns no repositories on %s", async (_case, respond) => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
+  ])("throws on %s, so the failure is not cached", async (_case, respond) => {
     fetchMock.mockResolvedValue(respond());
 
+    await expect(getGithubRepos()).rejects.toThrow();
+  });
+
+  it("is empty without credentials", async () => {
+    vi.stubEnv("GITHUB_PAT", " ");
+
     await expect(getGithubRepos()).resolves.toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

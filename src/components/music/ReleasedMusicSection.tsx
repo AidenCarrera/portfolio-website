@@ -1,10 +1,11 @@
 import { Disc3 } from "lucide-react";
 import Reveal from "@/components/common/Reveal";
 import SectionHeading from "@/components/common/SectionHeading";
-import type { MusicTrack } from "@/types";
+import EmptyState from "@/components/music/EmptyState";
+import type { SpotifyTrack } from "@/lib/spotify";
 
 interface ReleasedMusicSectionProps {
-  tracks: MusicTrack[];
+  tracks: SpotifyTrack[];
 }
 
 export default function ReleasedMusicSection({
@@ -18,13 +19,13 @@ export default function ReleasedMusicSection({
 
       {tracks.length > 0 ? (
         <ul className="mt-12 grid gap-4 md:grid-cols-2">
-          {tracks.map((track, position) => (
+          {tracks.map((track, index) => (
             <li key={track.id}>
-              <Reveal delay={(position % 2) * 0.06}>
-                <div className="relative panel rounded-2xl p-2 transition-transform duration-500 ease-out-expo hover:-translate-y-0.5">
+              <Reveal delay={(index % 2) * 0.06}>
+                <div className="panel rounded-2xl p-2 transition-transform duration-500 ease-out-expo hover:-translate-y-0.5">
                   <iframe
                     title={`Spotify player for ${track.title}`}
-                    src={track.spotify_embed_url}
+                    src={track.embedUrl}
                     width="100%"
                     height="152"
                     allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
@@ -37,16 +38,10 @@ export default function ReleasedMusicSection({
           ))}
         </ul>
       ) : (
-        <div className="panel mt-12 rounded-2xl p-12 text-center">
-          <Disc3
-            size={40}
-            className="mx-auto mb-4 text-slate-600"
-            aria-hidden="true"
-          />
-          <p className="text-slate-400">
-            Released tracks are unavailable right now. Please check back later.
-          </p>
-        </div>
+        <EmptyState
+          icon={Disc3}
+          message="Released tracks are unavailable right now. Please check back later."
+        />
       )}
     </section>
   );

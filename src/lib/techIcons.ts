@@ -40,7 +40,7 @@ import {
   SiWebgl,
 } from "react-icons/si";
 
-export type TechIcon = ComponentType<{
+type TechIcon = ComponentType<{
   className?: string;
   "aria-hidden"?: true;
 }>;
