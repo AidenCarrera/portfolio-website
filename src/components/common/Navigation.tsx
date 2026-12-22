@@ -9,8 +9,9 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import MobileMenu from "@/components/common/MobileMenu";
+import SlidingHighlight from "@/components/common/SlidingHighlight";
 
 const NAV_ITEMS = [
   { label: "About", path: "/about" },
@@ -121,12 +122,7 @@ export default function Navigation({ name, socials }: NavigationProps) {
                 }`}
               >
                 {isActive && (
-                  <motion.span
-                    layoutId="nav-active"
-                    aria-hidden="true"
-                    className="absolute inset-0 -z-10 rounded-full border border-line-strong bg-white/6"
-                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                  />
+                  <SlidingHighlight className="absolute inset-0 -z-10 rounded-full border border-line-strong bg-white/6" />
                 )}
                 {label}
               </Link>

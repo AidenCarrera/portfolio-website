@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "motion/react";
 import CategoryFilter from "@/components/common/CategoryFilter";
+import SlidingHighlight from "@/components/common/SlidingHighlight";
 import ProjectGrid from "@/components/projects/ProjectGrid";
 import {
   ALL_CATEGORIES,
@@ -78,16 +78,7 @@ export default function ProjectBrowser({
                   }`}
                 >
                   {isSelected && (
-                    <motion.span
-                      layoutId="projects-sort"
-                      aria-hidden="true"
-                      className="absolute inset-0 -z-10 rounded-full border border-line-strong bg-white/8"
-                      transition={{
-                        type: "spring",
-                        stiffness: 420,
-                        damping: 36,
-                      }}
-                    />
+                    <SlidingHighlight className="absolute inset-0 -z-10 rounded-full border border-line-strong bg-white/8" />
                   )}
                   {option}
                 </button>

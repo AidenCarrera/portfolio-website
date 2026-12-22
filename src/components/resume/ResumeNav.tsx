@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "motion/react";
+import SlidingHighlight from "@/components/common/SlidingHighlight";
 
 interface ResumeNavProps {
   sections: { id: string; title: string }[];
@@ -67,12 +67,7 @@ export default function ResumeNav({ sections }: ResumeNavProps) {
           return (
             <li key={section.id} className="relative">
               {active && (
-                <motion.span
-                  layoutId="resume-nav-active"
-                  aria-hidden="true"
-                  className="absolute inset-y-1 -left-px w-px bg-brand shadow-[0_0_10px_var(--color-brand)]"
-                  transition={{ type: "spring", stiffness: 380, damping: 34 }}
-                />
+                <SlidingHighlight className="absolute inset-y-1 -left-px w-px bg-brand shadow-[0_0_10px_var(--color-brand)]" />
               )}
               <a
                 href={`#${section.id}`}
