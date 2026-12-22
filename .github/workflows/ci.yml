@@ -44,3 +44,9 @@ jobs:
       # Runs without secrets; the site builds on its fallback content.
       - name: Build
         run: pnpm build
+
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+
+      - name: Smoke test the production build
+        run: pnpm exec playwright test
